@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>USMove — USM Campus Carpooling</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen flex justify-center">
+<div class="w-full max-w-md bg-white min-h-screen shadow-xl flex flex-col">
+
+    <!-- Top App Header -->
+    <header class="bg-purple-900 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+            <h1 class="text-xl font-bold tracking-tight">USMove <span class="text-amber-400 text-xs font-semibold uppercase ml-1">USM</span></h1>
+            <p class="text-xs text-purple-200">Sustainable Campus Carpooling</p>
+        </div>
+        <button type="button" id="logoutBtn" onclick="logout()" class="hidden text-xs bg-purple-800 hover:bg-purple-700 px-3 py-1.5 rounded-lg border border-purple-600">
+            Logout
+        </button>
+    </header>
+
+    <!-- Status / Alert Banner -->
+    <div id="alertBox" class="hidden mx-4 mt-4 p-3 rounded-lg text-sm font-medium"></div>
+
+    <!-- Main Screen Content -->
+    <main class="p-5 flex-1 space-y-5">
+
+        <!-- ==================== AUTH SCREEN (LOGIN / REGISTER / OTP) ==================== -->
+        <section id="authSection" class="space-y-4">
+            <div class="flex rounded-xl bg-slate-100 p-1">
+                <button type="button" id="tabLogin" onclick="switchAuthTab('login')" class="flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-purple-900 shadow-sm">
+                    Log In
+                </button>
+                <button type="button" id="tabRegister" onclick="switchAuthTab('register')" class="flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600">
+                    Student Sign Up
+                </button>
+            </div>
+
+            <!-- Login Form (UC02) -->
+            <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">USM Student Email</label>
+                    <input id="loginEmail" type="email" required placeholder="yourname@student.usm.my"
+                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-purple-700" />
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+                    <input id="loginPassword" type="password" required placeholder="••••••••"
+                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-purple-700" />
+                </div>
+                <button type="submit" class="w-full bg-purple-900 hover:bg-purple-800 text-white font-semibold py-2.5 rounded-xl text-sm transition">
+                    Sign In to USMove
+                </button>
+                <p class="text-xs text-center text-slate-400 pt-1">
+                    Admin test account: <span class="font-mono text-slate-600">admin@student.usm.my</span> / <span class="font-mono text-slate-600">Admin1234</span>
+                </p>
+            </form>
+
+            <!-- Register Form (UC01 with Role Choice) -->
+            <form id="registerForm" onsubmit="handleRegister(event)" class="hidden space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">I want to register as</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="cursor-pointer border border-slate-300 rounded-xl p-2.5 flex items-center gap-2 has-[:checked]:border-purple-800 has-[:checked]:bg-purple-50">
+                            <input type="radio" name="intendedRole" value="Passenger" checked class="accent-purple-900" />
+                            <div>
+                                <div class="text-xs font-bold text-slate-900">Passenger</div>
+                                <div class="text-[10px] text-slate-500">Book campus rides</div>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer border border-slate-300 rounded-xl p-2.5 flex items-center gap-2 has-[:checked]:border-purple-800 has-[:checked]:bg-purple-50">
+                            <input type="radio" name="intendedRole" value="Driver" class="accent-purple-900" />
+                            <div>
+                                <div class="text-xs font-bold text-slate-900">Driver</div>
+                                <div class="text-[10px] text-slate-500">Offer rides (needs licence)</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name (as per USM Matric Card)</label>
+                    <input id="regName" type="text" required placeholder="Nur Najihah Binti Masdi"
+                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-purple-700" />
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Official USM Email (@student.usm.my)</label>
+                    <input id="regEmail" type="email" required placeholder="name@student.usm.my"
+                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-purple-700" />
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Password (Min 8 chars, uppercase, lowercase & number)</label>
+                    <input id="regPassword" type="password" required placeholder="Usmove123"
+                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-purple-700" />
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Confirm Password</label>
+                    <input id="regConfirm" type="password" required placeholder="Usmove123"
+                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-purple-700" />
+                </div>
+                <button type="submit" class="w-full bg-purple-900 hover:bg-purple-800 text-white font-semibold py-2.5 rounded-xl text-sm transition">
+                    Create USM Account
+                </button>
+            </form>
+
+            <!-- OTP Verification Box (UC01) -->
+            <form id="otpForm" onsubmit="handleVerifyOtp(event)" class="hidden bg-amber-50 border border-amber-200 p-4 rounded-xl space-y-3">
+                <h3 class="text-sm font-bold text-amber-900">Verify Your @student.usm.my Email</h3>
+                <p class="text-xs text-amber-800">Enter the 6-digit OTP code generated for <span id="otpTargetEmail" class="font-semibold"></span>.</p>
+                <input id="otpCode" type="text" maxlength="6" required placeholder="6-digit OTP"
+                       class="w-full px-3.5 py-2 border border-amber-300 rounded-xl text-center tracking-widest font-mono text-base bg-white" />
+                <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2 rounded-xl text-sm">
+                    Verify & Activate Account
+                </button>
+            </form>
+        </section>
+
+        <!-- ==================== STUDENT / DRIVER DASHBOARD (UC03 - UC06) ==================== -->
+        <section id="studentSection" class="hidden space-y-4">
+            <!-- Profile Header Card -->
+            <div class="bg-purple-50 border border-purple-200 rounded-2xl p-4 flex items-center justify-between">
+                <div>
+                    <p class="text-xs text-purple-700 font-medium">Logged in as</p>
+                    <h2 id="profileDisplayName" class="text-base font-bold text-slate-900"></h2>
+                    <p id="profileDisplayEmail" class="text-xs text-slate-500"></p>
+                </div>
+                <span id="roleBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-purple-900 text-white"></span>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <div class="flex rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+                <button type="button" id="stabRides" onclick="switchStudentTab('rides')" class="flex-1 py-2 rounded-lg bg-white text-purple-900 shadow-sm">
+                    Passenger Rides
+                </button>
+                <button type="button" id="stabProfile" onclick="switchStudentTab('profile')" class="flex-1 py-2 rounded-lg text-slate-600">
+                    My Profile
+                </button>
+                <button type="button" id="stabDriver" onclick="switchStudentTab('driver')" class="hidden flex-1 py-2 rounded-lg text-slate-600">
+                    Driver Mode
+                </button>
+            </div>
+
+            <!-- TAB 1: PASSENGER RIDES (Module 2 & 3 Integration Slot) -->
+            <div id="panelRides" class="space-y-3">
+                <div class="border border-slate-200 rounded-2xl p-4 space-y-2 bg-slate-50">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-slate-800">Find & Book a Campus Ride</h3>
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Module 2 & 3</span>
+                    </div>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        Searching USM campus trips and requesting seats will appear here once <strong>Module 2 (Trip Management)</strong> and <strong>Module 3 (Booking & Fare Split)</strong> are merged.
+                    </p>
+                </div>
+
+                <!-- Optional button for Passengers who later decide to become Drivers -->
+                <div id="passengerApplyDriverCard" class="border border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+                    <div>
+                        <h4 class="text-xs font-bold text-slate-800">Registered as Passenger</h4>
+                        <p class="text-[11px] text-slate-500">Have a car? You can optionally apply to become a Driver.</p>
+                    </div>
+                    <button type="button" onclick="openDriverApplication()" class="shrink-0 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-2 rounded-xl">
+                        Apply as Driver
+                    </button>
+                </div>
+
+                <!-- Banner shown when user is an Approved Driver -->
+                <div id="approvedDriverBanner" class="hidden border border-emerald-200 bg-emerald-50 rounded-2xl p-4 flex items-center justify-between gap-3">
+                    <div>
+                        <h4 class="text-xs font-bold text-emerald-950">Verified Driver Account</h4>
+                        <p class="text-[11px] text-emerald-800">Switch to Driver Mode to view your vehicle & approval status.</p>
+                    </div>
+                    <button type="button" onclick="switchStudentTab('driver')" class="shrink-0 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3 py-2 rounded-xl">
+                        Driver Mode
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB 2: PERSONAL PROFILE (UC03 & UC04) -->
+            <div id="panelProfile" class="hidden space-y-4">
+                <form onsubmit="handleUpdateProfile(event)" class="border border-slate-200 rounded-2xl p-4 space-y-3">
+                    <h3 class="text-sm font-bold text-slate-800">Personal Profile Details</h3>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name</label>
+                        <input id="editFullName" type="text" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Phone Number (e.g., 0123456789)</label>
+                        <input id="editPhone" type="text" placeholder="0123456789" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+                    </div>
+                    <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2 rounded-xl text-xs">
+                        Save Profile Changes
+                    </button>
+                </form>
+            </div>
+
+            <!-- TAB 3: DRIVER ONBOARDING & VERIFIED DRIVER VIEW (UC05 & UC06) -->
+            <div id="panelDriver" class="hidden space-y-4">
+                <!-- Verified Driver Summary (shown after Admin approves) -->
+                <div id="verifiedDriverSummary" class="hidden border border-emerald-200 bg-emerald-50/70 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-emerald-950">Verified Driver & Vehicle</h3>
+                        <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-200 text-emerald-900">Approved</span>
+                    </div>
+                    <p id="approvedVehicleInfo" class="text-xs text-slate-700 font-medium"></p>
+                    <div class="flex gap-3 text-xs bg-white p-2.5 rounded-xl border border-emerald-200">
+                        <button type="button" id="viewApprovedLicenceBtn" class="underline text-purple-900 font-semibold">View My Licence</button>
+                        <span>•</span>
+                        <button type="button" id="viewApprovedRoadTaxBtn" class="underline text-purple-900 font-semibold">View My Road Tax</button>
+                    </div>
+                    <button type="button" onclick="toggleDriverEditForms()" class="text-xs text-slate-600 underline">
+                        Update vehicle or re-upload documents
+                    </button>
+                </div>
+
+                <!-- Driver Onboarding Forms -->
+                <div id="driverOnboardingForms" class="space-y-4">
+                    <form onsubmit="handleSaveVehicle(event)" class="border border-slate-200 rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-bold text-slate-800">Step 1: Register Vehicle Details</h3>
+                            <span id="vehicleSavedTag" class="hidden text-xs text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-semibold">Saved</span>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Car Model</label>
+                            <input id="carModel" type="text" required placeholder="Perodua Myvi / Proton Saga" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Licence Plate</label>
+                                <input id="licencePlate" type="text" required placeholder="PNG1234" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm uppercase" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Max Passenger Seats</label>
+                                <input id="maxSeats" type="number" min="1" max="7" required placeholder="4" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full bg-purple-900 hover:bg-purple-800 text-white font-semibold py-2 rounded-xl text-xs">
+                            Register / Update Vehicle
+                        </button>
+                    </form>
+
+                    <form onsubmit="handleUploadDocs(event)" class="border border-slate-200 rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-bold text-slate-800">Step 2: Upload Licence & Road Tax</h3>
+                            <span id="docStatusBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">Not Submitted</span>
+                        </div>
+                        <p id="adminRemarkText" class="hidden text-xs text-rose-700 bg-rose-50 p-2 rounded-lg"></p>
+                        <div id="myUploadedDocsLinks" class="hidden flex gap-3 text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                            <button type="button" id="viewMyLicenceBtn" class="underline text-purple-900 font-semibold">View My Licence</button>
+                            <span>•</span>
+                            <button type="button" id="viewMyRoadTaxBtn" class="underline text-purple-900 font-semibold">View My Road Tax</button>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Driving Licence (JPG, PNG, PDF)</label>
+                            <input id="licenceFile" type="file" accept=".jpg,.jpeg,.png,.pdf" required class="w-full text-xs text-slate-600" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Road Tax (JPG, PNG, PDF)</label>
+                            <input id="roadTaxFile" type="file" accept=".jpg,.jpeg,.png,.pdf" required class="w-full text-xs text-slate-600" />
+                        </div>
+                        <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-2 rounded-xl text-xs">
+                            Submit Documents for Admin Review
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SYSTEM ADMIN REVIEW SCREEN (UC07) ==================== -->
+        <section id="adminSection" class="hidden space-y-4">
+            <div class="bg-slate-900 text-white rounded-2xl p-4">
+                <span class="text-xs uppercase tracking-wider text-amber-400 font-bold">System Administrator</span>
+                <h2 class="text-base font-bold mt-0.5">Driver Verification Queue</h2>
+                <p class="text-xs text-slate-300">Review student driving licences and road tax before granting Driver privileges.</p>
+            </div>
+            <div id="pendingReviewsList" class="space-y-3"></div>
+        </section>
+
+    </main>
+
+    <footer class="text-center text-[11px] text-slate-400 py-3 border-t border-slate-100">
+        USMove • CAT304 Group 17 • Universiti Sains Malaysia
+    </footer>
+</div>
+
+<script>
+    let authToken = localStorage.getItem("usmove_token") || "";
+    let pendingVerifyEmail = "";
+
+    function showAlert(message, isError = false) {
+        const box = document.getElementById("alertBox");
+        box.textContent = message;
+        box.className = `mx-4 mt-4 p-3 rounded-xl text-xs font-semibold ${
+            isError ? "bg-rose-50 text-rose-700 border border-rose-200" : "bg-emerald-50 text-emerald-800 border border-emerald-200"
+        }`;
+        box.classList.remove("hidden");
+    }
+
+    function clearAlert() {
+        document.getElementById("alertBox").classList.add("hidden");
+    }
+
+    function resetDashboardState() {
+        // Clear all form fields and DOM handlers so previous user data never leaks
+        document.getElementById("profileDisplayName").textContent = "";
+        document.getElementById("profileDisplayEmail").textContent = "";
+        document.getElementById("roleBadge").textContent = "";
+        document.getElementById("editFullName").value = "";
+        document.getElementById("editPhone").value = "";
+
+        document.getElementById("carModel").value = "";
+        document.getElementById("licencePlate").value = "";
+        document.getElementById("maxSeats").value = "";
+        document.getElementById("vehicleSavedTag").classList.add("hidden");
+
+        document.getElementById("licenceFile").value = "";
+        document.getElementById("roadTaxFile").value = "";
+        const badge = document.getElementById("docStatusBadge");
+        badge.textContent = "Not Submitted";
+        badge.className = "text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600";
+
+        document.getElementById("adminRemarkText").textContent = "";
+        document.getElementById("adminRemarkText").classList.add("hidden");
+        document.getElementById("myUploadedDocsLinks").classList.add("hidden");
+        document.getElementById("viewMyLicenceBtn").onclick = null;
+        document.getElementById("viewMyRoadTaxBtn").onclick = null;
+
+        document.getElementById("verifiedDriverSummary").classList.add("hidden");
+        document.getElementById("driverOnboardingForms").classList.remove("hidden");
+        document.getElementById("viewApprovedLicenceBtn").onclick = null;
+        document.getElementById("viewApprovedRoadTaxBtn").onclick = null;
+
+        document.getElementById("stabDriver").classList.add("hidden");
+        document.getElementById("passengerApplyDriverCard").classList.remove("hidden");
+        document.getElementById("approvedDriverBanner").classList.add("hidden");
+        switchStudentTab("rides");
+    }
+
+    function switchAuthTab(tab) {
+        clearAlert();
+        const isLogin = tab === "login";
+        document.getElementById("loginForm").classList.toggle("hidden", !isLogin);
+        document.getElementById("registerForm").classList.toggle("hidden", isLogin);
+        document.getElementById("tabLogin").className = isLogin
+            ? "flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-purple-900 shadow-sm"
+            : "flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600";
+        document.getElementById("tabRegister").className = !isLogin
+            ? "flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-purple-900 shadow-sm"
+            : "flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600";
+    }
+
+    function switchStudentTab(tab) {
+        clearAlert();
+        const tabs = ["rides", "profile", "driver"];
+        tabs.forEach(t => {
+            const active = t === tab;
+            document.getElementById(`panel${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.toggle("hidden", !active);
+            document.getElementById(`stab${t.charAt(0).toUpperCase() + t.slice(1)}`).className = active
+                ? "flex-1 py-2 rounded-lg bg-white text-purple-900 shadow-sm"
+                : "flex-1 py-2 rounded-lg text-slate-600";
+        });
+    }
+
+    function openDriverApplication() {
+        document.getElementById("stabDriver").classList.remove("hidden");
+        switchStudentTab("driver");
+    }
+
+    function toggleDriverEditForms() {
+        document.getElementById("driverOnboardingForms").classList.toggle("hidden");
+    }
+
+    async function apiRequest(url, options = {}) {
+        const headers = options.headers || {};
+        if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+        const res = await fetch(url, { ...options, headers });
+        const rawText = await res.text();
+        let data = {};
+        try {
+            data = rawText ? JSON.parse(rawText) : {};
+        } catch (_) {
+            throw new Error("Server returned an unexpected response. Make sure main.py is running.");
+        }
+        if (!res.ok) {
+            const msg = Array.isArray(data.detail) ? data.detail[0].msg : data.detail || "Request failed";
+            throw new Error(msg);
+        }
+        return data;
+    }
+
+    async function openSecureDoc(userId, docType) {
+        clearAlert();
+        try {
+            const res = await fetch(`/api/drivers/documents/${userId}/${docType}`, {
+                headers: { "Authorization": `Bearer ${authToken}` }
+            });
+            if (!res.ok) {
+                const errData = await res.json();
+                throw new Error(errData.detail || "Access denied.");
+            }
+            const blob = await res.blob();
+            window.open(URL.createObjectURL(blob), "_blank");
+        } catch (err) {
+            showAlert(err.message, true);
+        }
+    }
+
+    async function handleRegister(e) {
+        e.preventDefault();
+        clearAlert();
+        try {
+            const email = document.getElementById("regEmail").value.trim().toLowerCase();
+            const intendedRole = document.querySelector('input[name="intendedRole"]:checked').value;
+            const data = await apiRequest("/api/auth/register", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    full_name: document.getElementById("regName").value,
+                    email: email,
+                    password: document.getElementById("regPassword").value,
+                    confirm_password: document.getElementById("regConfirm").value,
+                    intended_role: intendedRole,
+                }),
+            });
+            localStorage.setItem(`usmove_intended_${email}`, intendedRole);
+            pendingVerifyEmail = email;
+            document.getElementById("otpTargetEmail").textContent = email;
+            document.getElementById("otpCode").value = data.demo_otp || "";
+            document.getElementById("otpForm").classList.remove("hidden");
+            showAlert(data.message);
+        } catch (err) {
+            showAlert(err.message, true);
+        }
+    }
+
+    async function handleVerifyOtp(e) {
+        e.preventDefault();
+        clearAlert();
+        try {
+            const data = await apiRequest("/api/auth/verify-email", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    email: pendingVerifyEmail,
+                    otp_code: document.getElementById("otpCode").value.trim(),
+                }),
+            });
+            document.getElementById("otpForm").classList.add("hidden");
+            document.getElementById("loginEmail").value = pendingVerifyEmail;
+            switchAuthTab("login");
+            showAlert(data.message);
+        } catch (err) {
+            showAlert(err.message, true);
+        }
+    }
+
+    async function handleLogin(e) {
+        e.preventDefault();
+        clearAlert();
+        try {
+            const data = await apiRequest("/api/auth/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    email: document.getElementById("loginEmail").value,
+                    password: document.getElementById("loginPassword").value,
+                }),
+            });
+            authToken = data.access_token;
+            localStorage.setItem("usmove_token", authToken);
+            await loadDashboard();
+        } catch (err) {
+            showAlert(err.message, true);
+        }
+    }
+
+    async function loadDashboard() {
+        if (!authToken) return;
+        resetDashboardState();
+        try {
+            const profile = await apiRequest("/api/users/me");
+            document.getElementById("authSection").classList.add("hidden");
+            document.getElementById("logoutBtn").classList.remove("hidden");
+
+            if (profile.role === "System Administrator") {
+                document.getElementById("studentSection").classList.add("hidden");
+                document.getElementById("adminSection").classList.remove("hidden");
+                await loadAdminQueue();
+                return;
+            }
+
+            document.getElementById("adminSection").classList.add("hidden");
+            document.getElementById("studentSection").classList.remove("hidden");
+            document.getElementById("profileDisplayName").textContent = profile.full_name;
+            document.getElementById("profileDisplayEmail").textContent = profile.email;
+            document.getElementById("roleBadge").textContent = profile.role;
+            document.getElementById("editFullName").value = profile.full_name;
+            document.getElementById("editPhone").value = profile.phone_number || "";
+
+            const intendedRole = localStorage.getItem(`usmove_intended_${profile.email.toLowerCase()}`);
+            const hasDriverActivity = profile.role === "Driver" || profile.vehicle || profile.documents || intendedRole === "Driver";
+
+            if (hasDriverActivity) {
+                document.getElementById("stabDriver").classList.remove("hidden");
+                document.getElementById("passengerApplyDriverCard").classList.add("hidden");
+            }
+
+            if (profile.vehicle) {
+                document.getElementById("carModel").value = profile.vehicle.car_model;
+                document.getElementById("licencePlate").value = profile.vehicle.licence_plate;
+                document.getElementById("maxSeats").value = profile.vehicle.max_seats;
+                document.getElementById("vehicleSavedTag").classList.remove("hidden");
+            }
+
+            if (profile.documents) {
+                const badge = document.getElementById("docStatusBadge");
+                badge.textContent = profile.documents.status;
+
+                const linksBox = document.getElementById("myUploadedDocsLinks");
+                linksBox.classList.remove("hidden");
+                document.getElementById("viewMyLicenceBtn").onclick = () => openSecureDoc(profile.user_id, "licence");
+                document.getElementById("viewMyRoadTaxBtn").onclick = () => openSecureDoc(profile.user_id, "roadtax");
+
+                if (profile.documents.status === "Approved") {
+                    badge.className = "text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+                    document.getElementById("approvedDriverBanner").classList.remove("hidden");
+                    document.getElementById("verifiedDriverSummary").classList.remove("hidden");
+                    document.getElementById("driverOnboardingForms").classList.add("hidden");
+                    document.getElementById("approvedVehicleInfo").textContent = profile.vehicle
+                        ? `${profile.vehicle.car_model} • ${profile.vehicle.licence_plate} (${profile.vehicle.max_seats} passenger seats)`
+                        : "Vehicle verified";
+                    document.getElementById("viewApprovedLicenceBtn").onclick = () => openSecureDoc(profile.user_id, "licence");
+                    document.getElementById("viewApprovedRoadTaxBtn").onclick = () => openSecureDoc(profile.user_id, "roadtax");
+                } else if (profile.documents.status === "Rejected") {
+                    badge.className = "text-xs font-semibold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800";
+                    const remark = document.getElementById("adminRemarkText");
+                    remark.textContent = "Admin Remark: " + (profile.documents.admin_remark || "Rejected");
+                    remark.classList.remove("hidden");
+                    switchStudentTab("driver");
+                } else {
+                    badge.className = "text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800";
+                    switchStudentTab("driver");
+                }
+            } else if (intendedRole === "Driver") {
+                // Newly registered Driver applicant goes straight to Driver Onboarding
+                switchStudentTab("driver");
+            }
+        } catch (err) {
+            logout(false);
+        }
+    }
+
+    async function handleUpdateProfile(e) {
+        e.preventDefault();
+        clearAlert();
+        try {
+            const phone = document.getElementById("editPhone").value.trim();
+            await apiRequest("/api/users/me", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    full_name: document.getElementById("editFullName").value,
+                    phone_number: phone ? phone : null,
+                }),
+            });
+            showAlert("Profile updated successfully.");
+            await loadDashboard();
+        } catch (err) {
+            showAlert(err.message, true);
+        }
+    }
+
+    async function handleSaveVehicle(e) {
+        e.preventDefault();
+        clearAlert();
+        try {
+            await apiRequest("/api/drivers/vehicle", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    car_model: document.getElementById("carModel").value,
+                    licence_plate: document.getElementById("licencePlate").value,
+                    max_seats: parseInt(document.getElementById("maxSeats").value, 10),
+                }),
+            });
+            await loadDashboard();
+            switchStudentTab("driver");
+            showAlert("Vehicle registered! Next, upload your driving licence and road tax below.");
+        } catch (err) {
+            showAlert(err.message, true);
+        }
+    }
+
+    async function handleUploadDocs(e) {
+        e.preventDefault();
+        clearAlert();
+        try {
+            const formData = new FormData();
+            formData.append("driving_licence", document.getElementById("licenceFile").files[0]);
+            formData.append("road_tax", document.getElementById("roadTaxFile").files[0]);
+
+            await apiRequest("/api/drivers/documents", {
+                method: "POST",
+                body: formData,
+            });
+            await loadDashboard();
+            switchStudentTab("driver");
+            showAlert("Documents submitted! Status is now Pending Review by System Administrator.");
+        } catch (err) {
+            showAlert(err.message, true);
+        }
+    }
+
+    async function loadAdminQueue() {
+        const container = document.getElementById("pendingReviewsList");
+        const pending = await apiRequest("/api/admin/driver-reviews");
+        if (pending.length === 0) {
+            container.innerHTML = `<p class="text-xs text-slate-500 text-center py-6 border border-dashed rounded-xl">No pending driver document submissions.</p>`;
+            return;
+        }
+        container.innerHTML = pending.map(driver => `
+            <div class="border border-slate-200 rounded-2xl p-4 space-y-2.5 bg-slate-50">
+                <div>
+                    <h4 class="text-sm font-bold text-slate-900">${driver.full_name}</h4>
+                    <p class="text-xs text-slate-500">${driver.email}</p>
+                    <p class="text-xs text-purple-900 font-semibold mt-1">
+                        Vehicle: ${driver.vehicle ? `${driver.vehicle.car_model} (${driver.vehicle.licence_plate}, ${driver.vehicle.max_seats} seats)` : "N/A"}
+                    </p>
+                </div>
+                <div class="flex gap-2 text-xs">
+                    <button type="button" onclick="openSecureDoc(${driver.user_id}, 'licence')" class="underline text-blue-700 font-medium">View Licence</button>
+                    <span>•</span>
+                    <button type="button" onclick="openSecureDoc(${driver.user_id}, 'roadtax')" class="underline text-blue-700 font-medium">View Road Tax</button>
+                </div>
+                <input id="remark_${driver.user_id}" type="text" placeholder="Remark (required if rejecting)" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white" />
+                <div class="flex gap-2">
+                    <button type="button" onclick="reviewDriver(${driver.user_id}, 'approve')" class="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-1.5 rounded-lg text-xs">Approve</button>
+                    <button type="button" onclick="reviewDriver(${driver.user_id}, 'reject')" class="flex-1 bg-rose-700 hover:bg-rose-800 text-white font-semibold py-1.5 rounded-lg text-xs">Reject</button>
+                </div>
+            </div>
+        `).join("");
+    }
+
+    async function reviewDriver(userId, action) {
+        clearAlert();
+        try {
+            const remark = document.getElementById(`remark_${userId}`).value;
+            await apiRequest(`/api/admin/driver-reviews/${userId}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ action, remark }),
+            });
+            showAlert(`Driver #${userId} has been ${action}d.`);
+            await loadAdminQueue();
+        } catch (err) {
+            showAlert(err.message, true);
+        }
+    }
+
+    async function logout(callApi = true) {
+        if (callApi && authToken) {
+            try { await apiRequest("/api/auth/logout", { method: "POST" }); } catch (_) {}
+        }
+        authToken = "";
+        localStorage.removeItem("usmove_token");
+        resetDashboardState();
+        document.getElementById("studentSection").classList.add("hidden");
+        document.getElementById("adminSection").classList.add("hidden");
+        document.getElementById("logoutBtn").classList.add("hidden");
+        document.getElementById("authSection").classList.remove("hidden");
+    }
+
+    if (authToken) loadDashboard();
+</script>
+</body>
+</html>
