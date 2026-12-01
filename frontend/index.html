@@ -4,52 +4,113 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>USMove — USM Campus Carpooling</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                },
+            },
+        };
+    </script>
 </head>
-<body class="bg-slate-100 min-h-screen flex justify-center">
-<div class="w-full max-w-md bg-white min-h-screen shadow-xl flex flex-col">
+<body class="font-sans antialiased bg-[radial-gradient(ellipse_at_top_left,_var(--tw-gradient-stops))] from-purple-100/70 via-slate-50 to-amber-50/40 min-h-screen flex flex-col text-slate-800">
 
-    <!-- Top App Header -->
-    <header class="bg-purple-900 text-white px-5 py-4 flex items-center justify-between">
-        <div>
-            <h1 class="text-xl font-bold tracking-tight">USMove <span class="text-amber-400 text-xs font-semibold uppercase ml-1">USM</span></h1>
-            <p class="text-xs text-purple-200">Sustainable Campus Carpooling</p>
+<!-- Frosted Top Navigation Bar -->
+<header class="bg-purple-950/95 backdrop-blur-md text-white border-b border-purple-800/40 shadow-sm sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-300 to-amber-500 text-purple-950 font-extrabold flex items-center justify-center text-xs tracking-tight shadow-md shadow-amber-500/20">
+                USM
+            </div>
+            <div>
+                <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight flex items-center gap-2">
+                    <span>USMove</span>
+                    <span class="hidden sm:inline-block h-4 w-px bg-purple-700"></span>
+                    <span class="hidden sm:inline text-purple-200/90 font-medium text-xs tracking-normal">Campus Carpooling System</span>
+                </h1>
+                <p class="text-[11px] text-purple-200/80 sm:hidden">Sustainable Campus Carpooling</p>
+            </div>
         </div>
-        <button type="button" id="logoutBtn" onclick="logout()" class="hidden text-xs bg-purple-800 hover:bg-purple-700 px-3 py-1.5 rounded-lg border border-purple-600">
+        <button type="button" id="logoutBtn" onclick="logout()"
+                class="hidden text-xs sm:text-sm font-semibold bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-xl border border-white/15 backdrop-blur-sm transition">
             Logout
         </button>
-    </header>
+    </div>
+</header>
 
-    <!-- Status / Alert Banner -->
-    <div id="alertBox" class="hidden mx-4 mt-4 p-3 rounded-lg text-sm font-medium"></div>
+<!-- Status / Alert Banner -->
+<div class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div id="alertBox" class="hidden mt-5 p-3.5 rounded-2xl text-xs sm:text-sm font-semibold shadow-sm"></div>
+</div>
 
-    <!-- Main Screen Content -->
-    <main class="p-5 flex-1 space-y-5">
+<!-- Main Responsive Content Container -->
+<main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 flex flex-col justify-center">
 
-        <!-- ==================== AUTH SCREEN (LOGIN / REGISTER / OTP) ==================== -->
-        <section id="authSection" class="space-y-4">
-            <div class="flex rounded-xl bg-slate-100 p-1">
-                <button type="button" id="tabLogin" onclick="switchAuthTab('login')" class="flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-purple-900 shadow-sm">
+    <!-- ==================== AUTH SCREEN (LOGIN / REGISTER / OTP) ==================== -->
+    <section id="authSection" class="w-full max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+
+        <!-- Left Hero Info Panel (Clean, Minimalist — No Bottom Bullet Points) -->
+        <div class="hidden lg:flex lg:col-span-6 relative overflow-hidden flex-col justify-between bg-gradient-to-br from-purple-950 via-purple-900 to-indigo-950 text-white rounded-3xl p-10 shadow-[0_24px_60px_-15px_rgba(59,7,100,0.45)] border border-purple-800/40">
+            <!-- Decorative Ambient Glow Orbs -->
+            <div class="pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full bg-fuchsia-500/20 blur-3xl"></div>
+            <div class="pointer-events-none absolute -bottom-24 -left-16 w-72 h-72 rounded-full bg-amber-400/20 blur-3xl"></div>
+
+            <div class="relative z-10">
+                    <span class="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest bg-white/10 text-amber-300 border border-white/15 px-3.5 py-1.5 rounded-full backdrop-blur-sm">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                        SDG 11 • Universiti Sains Malaysia
+                    </span>
+            </div>
+
+            <div class="relative z-10 space-y-4 my-auto py-8">
+                <h2 class="text-3xl xl:text-[34px] font-extrabold leading-[1.18] tracking-tight">
+                    Safe, Verified Campus Rides for USM Students.
+                </h2>
+                <p class="text-sm text-purple-200/90 leading-relaxed max-w-md">
+                    Share daily commutes around Minden campus, Sungai Dua, and Queensbay with verified <span class="font-semibold text-white">@student.usm.my</span> peers.
+                </p>
+            </div>
+
+            <div class="relative z-10 flex items-center justify-between pt-4 border-t border-white/10 text-xs text-purple-200/75">
+                <span>Minden • Sungai Dua • Queensbay</span>
+                <span class="font-semibold text-amber-300/90">USM Community</span>
+            </div>
+        </div>
+
+        <!-- Right Auth Card -->
+        <div class="lg:col-span-6 bg-white/95 backdrop-blur-sm rounded-3xl shadow-[0_20px_50px_rgba(15,23,42,0.07)] border border-slate-200/80 p-6 sm:p-9 flex flex-col justify-center space-y-6">
+            <div class="flex rounded-2xl bg-slate-100/90 p-1.5 border border-slate-200/60">
+                <button type="button" id="tabLogin" onclick="switchAuthTab('login')"
+                        class="flex-1 py-2.5 text-sm font-bold rounded-xl bg-white text-purple-950 shadow-sm transition">
                     Log In
                 </button>
-                <button type="button" id="tabRegister" onclick="switchAuthTab('register')" class="flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600">
+                <button type="button" id="tabRegister" onclick="switchAuthTab('register')"
+                        class="flex-1 py-2.5 text-sm font-semibold rounded-xl text-slate-500 hover:text-slate-800 transition">
                     Student Sign Up
                 </button>
             </div>
 
             <!-- Login Form (UC02) -->
-            <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-3">
+            <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">USM Student Email</label>
+                    <label class="block text-xs font-bold text-slate-600 mb-1.5">USM Student Email</label>
                     <input id="loginEmail" type="email" required placeholder="yourname@student.usm.my"
-                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-purple-700" />
+                           class="w-full px-4 py-3 bg-slate-50/70 focus:bg-white border border-slate-200 rounded-xl text-sm transition focus:outline-none focus:border-purple-700 focus:ring-4 focus:ring-purple-500/10" />
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+                    <label class="block text-xs font-bold text-slate-600 mb-1.5">Password</label>
                     <input id="loginPassword" type="password" required placeholder="••••••••"
-                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-purple-700" />
+                           class="w-full px-4 py-3 bg-slate-50/70 focus:bg-white border border-slate-200 rounded-xl text-sm transition focus:outline-none focus:border-purple-700 focus:ring-4 focus:ring-purple-500/10" />
                 </div>
-                <button type="submit" class="w-full bg-purple-900 hover:bg-purple-800 text-white font-semibold py-2.5 rounded-xl text-sm transition">
+                <button type="submit"
+                        class="w-full bg-gradient-to-r from-purple-900 to-indigo-900 hover:from-purple-800 hover:to-indigo-800 text-white font-bold py-3.5 rounded-xl text-sm transition shadow-lg shadow-purple-900/20">
                     Sign In to USMove
                 </button>
                 <p class="text-xs text-center text-slate-400 pt-1">
@@ -58,229 +119,251 @@
             </form>
 
             <!-- Register Form (UC01 with Role Choice) -->
-            <form id="registerForm" onsubmit="handleRegister(event)" class="hidden space-y-3">
+            <form id="registerForm" onsubmit="handleRegister(event)" class="hidden space-y-3.5">
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">I want to register as</label>
-                    <div class="grid grid-cols-2 gap-2">
-                        <label class="cursor-pointer border border-slate-300 rounded-xl p-2.5 flex items-center gap-2 has-[:checked]:border-purple-800 has-[:checked]:bg-purple-50">
+                    <label class="block text-xs font-bold text-slate-600 mb-1.5">I want to register as</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label class="cursor-pointer border border-slate-200 bg-slate-50/60 rounded-2xl p-3 flex items-center gap-2.5 has-[:checked]:border-purple-700 has-[:checked]:bg-purple-50/80 has-[:checked]:ring-2 has-[:checked]:ring-purple-500/15 transition">
                             <input type="radio" name="intendedRole" value="Passenger" checked class="accent-purple-900" />
                             <div>
                                 <div class="text-xs font-bold text-slate-900">Passenger</div>
-                                <div class="text-[10px] text-slate-500">Book campus rides</div>
+                                <div class="text-[11px] text-slate-500">Book campus rides</div>
                             </div>
                         </label>
-                        <label class="cursor-pointer border border-slate-300 rounded-xl p-2.5 flex items-center gap-2 has-[:checked]:border-purple-800 has-[:checked]:bg-purple-50">
+                        <label class="cursor-pointer border border-slate-200 bg-slate-50/60 rounded-2xl p-3 flex items-center gap-2.5 has-[:checked]:border-purple-700 has-[:checked]:bg-purple-50/80 has-[:checked]:ring-2 has-[:checked]:ring-purple-500/15 transition">
                             <input type="radio" name="intendedRole" value="Driver" class="accent-purple-900" />
                             <div>
                                 <div class="text-xs font-bold text-slate-900">Driver</div>
-                                <div class="text-[10px] text-slate-500">Offer rides (needs licence)</div>
+                                <div class="text-[11px] text-slate-500">Offer rides (needs licence)</div>
                             </div>
                         </label>
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name (as per USM Matric Card)</label>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Full Name (as per USM Matric Card)</label>
                     <input id="regName" type="text" required placeholder="Nur Najihah Binti Masdi"
-                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-purple-700" />
+                           class="w-full px-3.5 py-2.5 bg-slate-50/70 focus:bg-white border border-slate-200 rounded-xl text-sm transition focus:outline-none focus:border-purple-700 focus:ring-4 focus:ring-purple-500/10" />
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Official USM Email (@student.usm.my)</label>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Official USM Email (@student.usm.my)</label>
                     <input id="regEmail" type="email" required placeholder="name@student.usm.my"
-                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-purple-700" />
+                           class="w-full px-3.5 py-2.5 bg-slate-50/70 focus:bg-white border border-slate-200 rounded-xl text-sm transition focus:outline-none focus:border-purple-700 focus:ring-4 focus:ring-purple-500/10" />
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Password (Min 8 chars, uppercase, lowercase & number)</label>
-                    <input id="regPassword" type="password" required placeholder="Usmove123"
-                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-purple-700" />
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Password</label>
+                        <input id="regPassword" type="password" required placeholder="Min 8 chars, A-z & 0-9"
+                               class="w-full px-3.5 py-2.5 bg-slate-50/70 focus:bg-white border border-slate-200 rounded-xl text-sm transition focus:outline-none focus:border-purple-700 focus:ring-4 focus:ring-purple-500/10" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Confirm Password</label>
+                        <input id="regConfirm" type="password" required placeholder="Re-enter password"
+                               class="w-full px-3.5 py-2.5 bg-slate-50/70 focus:bg-white border border-slate-200 rounded-xl text-sm transition focus:outline-none focus:border-purple-700 focus:ring-4 focus:ring-purple-500/10" />
+                    </div>
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Confirm Password</label>
-                    <input id="regConfirm" type="password" required placeholder="Usmove123"
-                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-purple-700" />
-                </div>
-                <button type="submit" class="w-full bg-purple-900 hover:bg-purple-800 text-white font-semibold py-2.5 rounded-xl text-sm transition">
+                <button type="submit"
+                        class="w-full bg-gradient-to-r from-purple-900 to-indigo-900 hover:from-purple-800 hover:to-indigo-800 text-white font-bold py-3.5 rounded-xl text-sm transition shadow-lg shadow-purple-900/20">
                     Create USM Account
                 </button>
             </form>
 
             <!-- OTP Verification Box (UC01) -->
-            <form id="otpForm" onsubmit="handleVerifyOtp(event)" class="hidden bg-amber-50 border border-amber-200 p-4 rounded-xl space-y-3">
+            <form id="otpForm" onsubmit="handleVerifyOtp(event)" class="hidden bg-amber-50/90 border border-amber-200 p-4 rounded-2xl space-y-3">
                 <h3 class="text-sm font-bold text-amber-900">Verify Your @student.usm.my Email</h3>
                 <p class="text-xs text-amber-800">Enter the 6-digit OTP code generated for <span id="otpTargetEmail" class="font-semibold"></span>.</p>
                 <input id="otpCode" type="text" maxlength="6" required placeholder="6-digit OTP"
-                       class="w-full px-3.5 py-2 border border-amber-300 rounded-xl text-center tracking-widest font-mono text-base bg-white" />
-                <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2 rounded-xl text-sm">
+                       class="w-full px-3.5 py-2.5 border border-amber-300 rounded-xl text-center tracking-widest font-mono text-base bg-white focus:outline-none focus:ring-4 focus:ring-amber-500/15" />
+                <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 rounded-xl text-sm transition shadow-sm">
                     Verify & Activate Account
                 </button>
             </form>
-        </section>
+        </div>
+    </section>
 
-        <!-- ==================== STUDENT / DRIVER DASHBOARD (UC03 - UC06) ==================== -->
-        <section id="studentSection" class="hidden space-y-4">
-            <!-- Profile Header Card -->
-            <div class="bg-purple-50 border border-purple-200 rounded-2xl p-4 flex items-center justify-between">
-                <div>
-                    <p class="text-xs text-purple-700 font-medium">Logged in as</p>
-                    <h2 id="profileDisplayName" class="text-base font-bold text-slate-900"></h2>
-                    <p id="profileDisplayEmail" class="text-xs text-slate-500"></p>
+    <!-- ==================== STUDENT / DRIVER DASHBOARD (UC03 - UC06) ==================== -->
+    <section id="studentSection" class="hidden w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left Sidebar (Profile Summary + Navigation) -->
+        <aside class="lg:col-span-4 space-y-4">
+            <div class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <p class="text-xs text-purple-700 font-bold uppercase tracking-wider">Logged in as</p>
+                        <h2 id="profileDisplayName" class="text-lg font-extrabold text-slate-900 mt-1"></h2>
+                        <p id="profileDisplayEmail" class="text-xs text-slate-500 mt-0.5"></p>
+                    </div>
+                    <span id="roleBadge" class="shrink-0 px-3 py-1 rounded-full text-xs font-bold bg-purple-900 text-white shadow-sm"></span>
                 </div>
-                <span id="roleBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-purple-900 text-white"></span>
             </div>
 
-            <!-- Navigation Tabs -->
-            <div class="flex rounded-xl bg-slate-100 p-1 text-xs font-semibold">
-                <button type="button" id="stabRides" onclick="switchStudentTab('rides')" class="flex-1 py-2 rounded-lg bg-white text-purple-900 shadow-sm">
+            <!-- Responsive Nav: Horizontal tabs on mobile, vertical menu on laptop -->
+            <nav class="bg-white border border-slate-200/80 rounded-3xl p-2.5 shadow-sm flex lg:flex-col gap-1.5 text-xs sm:text-sm font-bold">
+                <button type="button" id="stabRides" onclick="switchStudentTab('rides')"
+                        class="flex-1 lg:w-full text-center lg:text-left px-4 py-3 rounded-2xl bg-purple-900 text-white shadow-sm transition">
                     Passenger Rides
                 </button>
-                <button type="button" id="stabProfile" onclick="switchStudentTab('profile')" class="flex-1 py-2 rounded-lg text-slate-600">
+                <button type="button" id="stabProfile" onclick="switchStudentTab('profile')"
+                        class="flex-1 lg:w-full text-center lg:text-left px-4 py-3 rounded-2xl text-slate-600 hover:bg-slate-100 transition">
                     My Profile
                 </button>
-                <button type="button" id="stabDriver" onclick="switchStudentTab('driver')" class="hidden flex-1 py-2 rounded-lg text-slate-600">
+                <button type="button" id="stabDriver" onclick="switchStudentTab('driver')"
+                        class="hidden flex-1 lg:w-full text-center lg:text-left px-4 py-3 rounded-2xl text-slate-600 hover:bg-slate-100 transition">
                     Driver Mode
                 </button>
-            </div>
+            </nav>
+        </aside>
+
+        <!-- Right Content Area -->
+        <div class="lg:col-span-8 space-y-5">
 
             <!-- TAB 1: PASSENGER RIDES (Module 2 & 3 Integration Slot) -->
-            <div id="panelRides" class="space-y-3">
-                <div class="border border-slate-200 rounded-2xl p-4 space-y-2 bg-slate-50">
+            <div id="panelRides" class="space-y-4">
+                <div class="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-7 shadow-sm space-y-3">
                     <div class="flex items-center justify-between">
-                        <h3 class="text-sm font-bold text-slate-800">Find & Book a Campus Ride</h3>
-                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Module 2 & 3</span>
+                        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Find & Book a Campus Ride</h3>
+                        <span class="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800">Module 2 & 3</span>
                     </div>
-                    <p class="text-xs text-slate-600 leading-relaxed">
-                        Searching USM campus trips and requesting seats will appear here once <strong>Module 2 (Trip Management)</strong> and <strong>Module 3 (Booking & Fare Split)</strong> are merged.
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Searching USM campus trips and requesting seats will appear here once <strong>Module 2 (Trip Management)</strong> and <strong>Module 3 (Booking & Fare Split)</strong> are merged into the repository.
                     </p>
                 </div>
 
                 <!-- Optional button for Passengers who later decide to become Drivers -->
-                <div id="passengerApplyDriverCard" class="border border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+                <div id="passengerApplyDriverCard" class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
-                        <h4 class="text-xs font-bold text-slate-800">Registered as Passenger</h4>
-                        <p class="text-[11px] text-slate-500">Have a car? You can optionally apply to become a Driver.</p>
+                        <h4 class="text-sm font-bold text-slate-900">Registered as Passenger</h4>
+                        <p class="text-xs text-slate-500 mt-0.5">Have a car on campus? You can optionally apply to become a verified Driver.</p>
                     </div>
-                    <button type="button" onclick="openDriverApplication()" class="shrink-0 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-2 rounded-xl">
+                    <button type="button" onclick="openDriverApplication()"
+                            class="shrink-0 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl transition">
                         Apply as Driver
                     </button>
                 </div>
 
                 <!-- Banner shown when user is an Approved Driver -->
-                <div id="approvedDriverBanner" class="hidden border border-emerald-200 bg-emerald-50 rounded-2xl p-4 flex items-center justify-between gap-3">
+                <div id="approvedDriverBanner" class="hidden bg-emerald-50/90 border border-emerald-200 rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
-                        <h4 class="text-xs font-bold text-emerald-950">Verified Driver Account</h4>
-                        <p class="text-[11px] text-emerald-800">Switch to Driver Mode to view your vehicle & approval status.</p>
+                        <h4 class="text-sm font-bold text-emerald-950">Verified Driver Account Active</h4>
+                        <p class="text-xs text-emerald-800 mt-0.5">Switch to Driver Mode to view your registered vehicle and approval status.</p>
                     </div>
-                    <button type="button" onclick="switchStudentTab('driver')" class="shrink-0 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3 py-2 rounded-xl">
-                        Driver Mode
+                    <button type="button" onclick="switchStudentTab('driver')"
+                            class="shrink-0 bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl transition">
+                        Open Driver Mode
                     </button>
                 </div>
             </div>
 
             <!-- TAB 2: PERSONAL PROFILE (UC03 & UC04) -->
-            <div id="panelProfile" class="hidden space-y-4">
-                <form onsubmit="handleUpdateProfile(event)" class="border border-slate-200 rounded-2xl p-4 space-y-3">
-                    <h3 class="text-sm font-bold text-slate-800">Personal Profile Details</h3>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name</label>
-                        <input id="editFullName" type="text" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+            <div id="panelProfile" class="hidden">
+                <form onsubmit="handleUpdateProfile(event)" class="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-7 shadow-sm space-y-5">
+                    <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Personal Profile Details</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1.5">Full Name</label>
+                            <input id="editFullName" type="text" required class="w-full px-4 py-2.5 bg-slate-50/70 focus:bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-purple-700" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1.5">Phone Number (e.g., 0123456789)</label>
+                            <input id="editPhone" type="text" placeholder="0123456789" class="w-full px-4 py-2.5 bg-slate-50/70 focus:bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-purple-700" />
+                        </div>
                     </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Phone Number (e.g., 0123456789)</label>
-                        <input id="editPhone" type="text" placeholder="0123456789" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+                    <div class="pt-1">
+                        <button type="submit" class="w-full sm:w-auto bg-slate-900 hover:bg-slate-800 text-white font-bold px-6 py-3 rounded-xl text-xs sm:text-sm transition">
+                            Save Profile Changes
+                        </button>
                     </div>
-                    <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2 rounded-xl text-xs">
-                        Save Profile Changes
-                    </button>
                 </form>
             </div>
 
             <!-- TAB 3: DRIVER ONBOARDING & VERIFIED DRIVER VIEW (UC05 & UC06) -->
-            <div id="panelDriver" class="hidden space-y-4">
+            <div id="panelDriver" class="hidden space-y-5">
                 <!-- Verified Driver Summary (shown after Admin approves) -->
-                <div id="verifiedDriverSummary" class="hidden border border-emerald-200 bg-emerald-50/70 rounded-2xl p-4 space-y-3">
+                <div id="verifiedDriverSummary" class="hidden bg-emerald-50/90 border border-emerald-200 rounded-3xl p-6 sm:p-7 shadow-sm space-y-4">
                     <div class="flex items-center justify-between">
-                        <h3 class="text-sm font-bold text-emerald-950">Verified Driver & Vehicle</h3>
-                        <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-200 text-emerald-900">Approved</span>
+                        <h3 class="text-base sm:text-lg font-extrabold text-emerald-950">Verified Driver & Vehicle</h3>
+                        <span class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-200 text-emerald-900">Approved</span>
                     </div>
-                    <p id="approvedVehicleInfo" class="text-xs text-slate-700 font-medium"></p>
-                    <div class="flex gap-3 text-xs bg-white p-2.5 rounded-xl border border-emerald-200">
-                        <button type="button" id="viewApprovedLicenceBtn" class="underline text-purple-900 font-semibold">View My Licence</button>
-                        <span>•</span>
-                        <button type="button" id="viewApprovedRoadTaxBtn" class="underline text-purple-900 font-semibold">View My Road Tax</button>
+                    <p id="approvedVehicleInfo" class="text-sm text-slate-800 font-semibold"></p>
+                    <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm bg-white p-4 rounded-2xl border border-emerald-200">
+                        <button type="button" id="viewApprovedLicenceBtn" class="underline text-purple-900 font-bold">View My Licence</button>
+                        <span class="text-slate-300">|</span>
+                        <button type="button" id="viewApprovedRoadTaxBtn" class="underline text-purple-900 font-bold">View My Road Tax</button>
                     </div>
-                    <button type="button" onclick="toggleDriverEditForms()" class="text-xs text-slate-600 underline">
+                    <button type="button" onclick="toggleDriverEditForms()" class="text-xs font-semibold text-slate-600 underline hover:text-slate-900">
                         Update vehicle or re-upload documents
                     </button>
                 </div>
 
-                <!-- Driver Onboarding Forms -->
-                <div id="driverOnboardingForms" class="space-y-4">
-                    <form onsubmit="handleSaveVehicle(event)" class="border border-slate-200 rounded-2xl p-4 space-y-3">
+                <!-- Driver Onboarding Forms (Side-by-side on laptop, stacked on phone) -->
+                <div id="driverOnboardingForms" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <form onsubmit="handleSaveVehicle(event)" class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm space-y-4">
                         <div class="flex items-center justify-between">
-                            <h3 class="text-sm font-bold text-slate-800">Step 1: Register Vehicle Details</h3>
-                            <span id="vehicleSavedTag" class="hidden text-xs text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-semibold">Saved</span>
+                            <h3 class="text-sm font-extrabold text-slate-900">Step 1: Register Vehicle Details</h3>
+                            <span id="vehicleSavedTag" class="hidden text-xs text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full font-bold">Saved</span>
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Car Model</label>
-                            <input id="carModel" type="text" required placeholder="Perodua Myvi / Proton Saga" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Car Model</label>
+                            <input id="carModel" type="text" required placeholder="Perodua Myvi / Proton Saga" class="w-full px-3.5 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl text-sm" />
                         </div>
-                        <div class="grid grid-cols-2 gap-2">
+                        <div class="grid grid-cols-2 gap-2.5">
                             <div>
-                                <label class="block text-xs font-semibold text-slate-600 mb-1">Licence Plate</label>
-                                <input id="licencePlate" type="text" required placeholder="PNG1234" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm uppercase" />
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Licence Plate</label>
+                                <input id="licencePlate" type="text" required placeholder="PNG1234" class="w-full px-3.5 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl text-sm uppercase" />
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-slate-600 mb-1">Max Passenger Seats</label>
-                                <input id="maxSeats" type="number" min="1" max="7" required placeholder="4" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Max Seats</label>
+                                <input id="maxSeats" type="number" min="1" max="7" required placeholder="4" class="w-full px-3.5 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl text-sm" />
                             </div>
                         </div>
-                        <button type="submit" class="w-full bg-purple-900 hover:bg-purple-800 text-white font-semibold py-2 rounded-xl text-xs">
+                        <button type="submit" class="w-full bg-purple-900 hover:bg-purple-800 text-white font-bold py-3 rounded-xl text-xs transition shadow-sm">
                             Register / Update Vehicle
                         </button>
                     </form>
 
-                    <form onsubmit="handleUploadDocs(event)" class="border border-slate-200 rounded-2xl p-4 space-y-3">
+                    <form onsubmit="handleUploadDocs(event)" class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm space-y-4">
                         <div class="flex items-center justify-between">
-                            <h3 class="text-sm font-bold text-slate-800">Step 2: Upload Licence & Road Tax</h3>
-                            <span id="docStatusBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">Not Submitted</span>
+                            <h3 class="text-sm font-extrabold text-slate-900">Step 2: Upload Licence & Road Tax</h3>
+                            <span id="docStatusBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">Not Submitted</span>
                         </div>
-                        <p id="adminRemarkText" class="hidden text-xs text-rose-700 bg-rose-50 p-2 rounded-lg"></p>
-                        <div id="myUploadedDocsLinks" class="hidden flex gap-3 text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-                            <button type="button" id="viewMyLicenceBtn" class="underline text-purple-900 font-semibold">View My Licence</button>
+                        <p id="adminRemarkText" class="hidden text-xs text-rose-700 bg-rose-50 p-2.5 rounded-xl"></p>
+                        <div id="myUploadedDocsLinks" class="hidden flex gap-3 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+                            <button type="button" id="viewMyLicenceBtn" class="underline text-purple-900 font-bold">View My Licence</button>
                             <span>•</span>
-                            <button type="button" id="viewMyRoadTaxBtn" class="underline text-purple-900 font-semibold">View My Road Tax</button>
+                            <button type="button" id="viewMyRoadTaxBtn" class="underline text-purple-900 font-bold">View My Road Tax</button>
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Driving Licence (JPG, PNG, PDF)</label>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Driving Licence (JPG, PNG, PDF)</label>
                             <input id="licenceFile" type="file" accept=".jpg,.jpeg,.png,.pdf" required class="w-full text-xs text-slate-600" />
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Road Tax (JPG, PNG, PDF)</label>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Road Tax (JPG, PNG, PDF)</label>
                             <input id="roadTaxFile" type="file" accept=".jpg,.jpeg,.png,.pdf" required class="w-full text-xs text-slate-600" />
                         </div>
-                        <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-2 rounded-xl text-xs">
+                        <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3 rounded-xl text-xs transition shadow-sm">
                             Submit Documents for Admin Review
                         </button>
                     </form>
                 </div>
             </div>
-        </section>
+        </div>
+    </section>
 
-        <!-- ==================== SYSTEM ADMIN REVIEW SCREEN (UC07) ==================== -->
-        <section id="adminSection" class="hidden space-y-4">
-            <div class="bg-slate-900 text-white rounded-2xl p-4">
-                <span class="text-xs uppercase tracking-wider text-amber-400 font-bold">System Administrator</span>
-                <h2 class="text-base font-bold mt-0.5">Driver Verification Queue</h2>
-                <p class="text-xs text-slate-300">Review student driving licences and road tax before granting Driver privileges.</p>
-            </div>
-            <div id="pendingReviewsList" class="space-y-3"></div>
-        </section>
+    <!-- ==================== SYSTEM ADMIN REVIEW SCREEN (UC07) ==================== -->
+    <section id="adminSection" class="hidden w-full space-y-6">
+        <div class="bg-gradient-to-r from-slate-900 to-purple-950 text-white rounded-3xl p-6 sm:p-8 shadow-md">
+            <span class="text-xs uppercase tracking-widest text-amber-400 font-bold">System Administrator</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold mt-1">Driver Verification Queue</h2>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1">Review student driving licences and road tax before granting Driver privileges.</p>
+        </div>
+        <div id="pendingReviewsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
 
-    </main>
+</main>
 
-    <footer class="text-center text-[11px] text-slate-400 py-3 border-t border-slate-100">
-        USMove • CAT304 Group 17 • Universiti Sains Malaysia
-    </footer>
-</div>
+<!-- Full-Width Footer -->
+<footer class="bg-white/80 backdrop-blur-sm border-t border-slate-200/80 text-center text-xs text-slate-400 py-4 mt-auto">
+    USMove • CAT304 Group 17 • Universiti Sains Malaysia
+</footer>
 
 <script>
     let authToken = localStorage.getItem("usmove_token") || "";
@@ -289,7 +372,7 @@
     function showAlert(message, isError = false) {
         const box = document.getElementById("alertBox");
         box.textContent = message;
-        box.className = `mx-4 mt-4 p-3 rounded-xl text-xs font-semibold ${
+        box.className = `mt-5 p-3.5 rounded-2xl text-xs sm:text-sm font-semibold shadow-sm ${
             isError ? "bg-rose-50 text-rose-700 border border-rose-200" : "bg-emerald-50 text-emerald-800 border border-emerald-200"
         }`;
         box.classList.remove("hidden");
@@ -300,7 +383,6 @@
     }
 
     function resetDashboardState() {
-        // Clear all form fields and DOM handlers so previous user data never leaks
         document.getElementById("profileDisplayName").textContent = "";
         document.getElementById("profileDisplayEmail").textContent = "";
         document.getElementById("roleBadge").textContent = "";
@@ -316,7 +398,7 @@
         document.getElementById("roadTaxFile").value = "";
         const badge = document.getElementById("docStatusBadge");
         badge.textContent = "Not Submitted";
-        badge.className = "text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600";
+        badge.className = "text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600";
 
         document.getElementById("adminRemarkText").textContent = "";
         document.getElementById("adminRemarkText").classList.add("hidden");
@@ -341,11 +423,11 @@
         document.getElementById("loginForm").classList.toggle("hidden", !isLogin);
         document.getElementById("registerForm").classList.toggle("hidden", isLogin);
         document.getElementById("tabLogin").className = isLogin
-            ? "flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-purple-900 shadow-sm"
-            : "flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600";
+            ? "flex-1 py-2.5 text-sm font-bold rounded-xl bg-white text-purple-950 shadow-sm transition"
+            : "flex-1 py-2.5 text-sm font-semibold rounded-xl text-slate-500 hover:text-slate-800 transition";
         document.getElementById("tabRegister").className = !isLogin
-            ? "flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-purple-900 shadow-sm"
-            : "flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600";
+            ? "flex-1 py-2.5 text-sm font-bold rounded-xl bg-white text-purple-950 shadow-sm transition"
+            : "flex-1 py-2.5 text-sm font-semibold rounded-xl text-slate-500 hover:text-slate-800 transition";
     }
 
     function switchStudentTab(tab) {
@@ -355,8 +437,8 @@
             const active = t === tab;
             document.getElementById(`panel${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.toggle("hidden", !active);
             document.getElementById(`stab${t.charAt(0).toUpperCase() + t.slice(1)}`).className = active
-                ? "flex-1 py-2 rounded-lg bg-white text-purple-900 shadow-sm"
-                : "flex-1 py-2 rounded-lg text-slate-600";
+                ? "flex-1 lg:w-full text-center lg:text-left px-4 py-3 rounded-2xl bg-purple-900 text-white shadow-sm transition"
+                : "flex-1 lg:w-full text-center lg:text-left px-4 py-3 rounded-2xl text-slate-600 hover:bg-slate-100 transition";
         });
     }
 
@@ -521,7 +603,7 @@
                 document.getElementById("viewMyRoadTaxBtn").onclick = () => openSecureDoc(profile.user_id, "roadtax");
 
                 if (profile.documents.status === "Approved") {
-                    badge.className = "text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+                    badge.className = "text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
                     document.getElementById("approvedDriverBanner").classList.remove("hidden");
                     document.getElementById("verifiedDriverSummary").classList.remove("hidden");
                     document.getElementById("driverOnboardingForms").classList.add("hidden");
@@ -531,17 +613,16 @@
                     document.getElementById("viewApprovedLicenceBtn").onclick = () => openSecureDoc(profile.user_id, "licence");
                     document.getElementById("viewApprovedRoadTaxBtn").onclick = () => openSecureDoc(profile.user_id, "roadtax");
                 } else if (profile.documents.status === "Rejected") {
-                    badge.className = "text-xs font-semibold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800";
+                    badge.className = "text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800";
                     const remark = document.getElementById("adminRemarkText");
                     remark.textContent = "Admin Remark: " + (profile.documents.admin_remark || "Rejected");
                     remark.classList.remove("hidden");
                     switchStudentTab("driver");
                 } else {
-                    badge.className = "text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800";
+                    badge.className = "text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800";
                     switchStudentTab("driver");
                 }
             } else if (intendedRole === "Driver") {
-                // Newly registered Driver applicant goes straight to Driver Onboarding
                 switchStudentTab("driver");
             }
         } catch (err) {
@@ -584,7 +665,7 @@
             });
             await loadDashboard();
             switchStudentTab("driver");
-            showAlert("Vehicle registered! Next, upload your driving licence and road tax below.");
+            showAlert("Vehicle registered! Next, upload your driving licence and road tax.");
         } catch (err) {
             showAlert(err.message, true);
         }
@@ -614,27 +695,31 @@
         const container = document.getElementById("pendingReviewsList");
         const pending = await apiRequest("/api/admin/driver-reviews");
         if (pending.length === 0) {
-            container.innerHTML = `<p class="text-xs text-slate-500 text-center py-6 border border-dashed rounded-xl">No pending driver document submissions.</p>`;
+            container.innerHTML = `<p class="col-span-full text-sm text-slate-500 text-center py-12 bg-white border border-dashed border-slate-300 rounded-3xl">No pending driver document submissions.</p>`;
             return;
         }
         container.innerHTML = pending.map(driver => `
-            <div class="border border-slate-200 rounded-2xl p-4 space-y-2.5 bg-slate-50">
-                <div>
-                    <h4 class="text-sm font-bold text-slate-900">${driver.full_name}</h4>
-                    <p class="text-xs text-slate-500">${driver.email}</p>
-                    <p class="text-xs text-purple-900 font-semibold mt-1">
+            <div class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm flex flex-col justify-between space-y-4">
+                <div class="space-y-2.5">
+                    <div>
+                        <h4 class="text-base font-extrabold text-slate-900">${driver.full_name}</h4>
+                        <p class="text-xs text-slate-500">${driver.email}</p>
+                    </div>
+                    <p class="text-xs text-purple-900 font-bold bg-purple-50 px-3.5 py-2.5 rounded-2xl">
                         Vehicle: ${driver.vehicle ? `${driver.vehicle.car_model} (${driver.vehicle.licence_plate}, ${driver.vehicle.max_seats} seats)` : "N/A"}
                     </p>
+                    <div class="flex gap-3 text-xs pt-1">
+                        <button type="button" onclick="openSecureDoc(${driver.user_id}, 'licence')" class="underline text-blue-700 font-bold">View Licence</button>
+                        <span>•</span>
+                        <button type="button" onclick="openSecureDoc(${driver.user_id}, 'roadtax')" class="underline text-blue-700 font-bold">View Road Tax</button>
+                    </div>
                 </div>
-                <div class="flex gap-2 text-xs">
-                    <button type="button" onclick="openSecureDoc(${driver.user_id}, 'licence')" class="underline text-blue-700 font-medium">View Licence</button>
-                    <span>•</span>
-                    <button type="button" onclick="openSecureDoc(${driver.user_id}, 'roadtax')" class="underline text-blue-700 font-medium">View Road Tax</button>
-                </div>
-                <input id="remark_${driver.user_id}" type="text" placeholder="Remark (required if rejecting)" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white" />
-                <div class="flex gap-2">
-                    <button type="button" onclick="reviewDriver(${driver.user_id}, 'approve')" class="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-1.5 rounded-lg text-xs">Approve</button>
-                    <button type="button" onclick="reviewDriver(${driver.user_id}, 'reject')" class="flex-1 bg-rose-700 hover:bg-rose-800 text-white font-semibold py-1.5 rounded-lg text-xs">Reject</button>
+                <div class="space-y-2.5 pt-3 border-t border-slate-100">
+                    <input id="remark_${driver.user_id}" type="text" placeholder="Remark (required if rejecting)" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs bg-slate-50" />
+                    <div class="flex gap-2">
+                        <button type="button" onclick="reviewDriver(${driver.user_id}, 'approve')" class="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 rounded-xl text-xs transition">Approve</button>
+                        <button type="button" onclick="reviewDriver(${driver.user_id}, 'reject')" class="flex-1 bg-rose-700 hover:bg-rose-800 text-white font-bold py-2.5 rounded-xl text-xs transition">Reject</button>
+                    </div>
                 </div>
             </div>
         `).join("");
