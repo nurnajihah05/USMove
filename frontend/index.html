@@ -56,7 +56,7 @@
     <!-- ==================== AUTH SCREEN (LOGIN / REGISTER / OTP) ==================== -->
     <section id="authSection" class="w-full max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
 
-        <!-- Left Hero Info Panel (Clean, Minimalist — No Bottom Bullet Points) -->
+        <!-- Left Hero Info Panel -->
         <div class="hidden lg:flex lg:col-span-6 relative overflow-hidden flex-col justify-between bg-gradient-to-br from-purple-950 via-purple-900 to-indigo-950 text-white rounded-3xl p-10 shadow-[0_24px_60px_-15px_rgba(59,7,100,0.45)] border border-purple-800/40">
             <!-- Decorative Ambient Glow Orbs -->
             <div class="pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full bg-fuchsia-500/20 blur-3xl"></div>
@@ -180,7 +180,7 @@
         </div>
     </section>
 
-    <!-- ==================== STUDENT / DRIVER DASHBOARD (UC03 - UC06) ==================== -->
+    <!-- ==================== STUDENT / DRIVER DASHBOARD (UC03 - UC06 + Module 4) ==================== -->
     <section id="studentSection" class="hidden w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
         <!-- Left Sidebar (Profile Summary + Navigation) -->
@@ -198,17 +198,21 @@
 
             <!-- Responsive Nav: Horizontal tabs on mobile, vertical menu on laptop -->
             <nav class="bg-white border border-slate-200/80 rounded-3xl p-2.5 shadow-sm flex lg:flex-col gap-1.5 text-xs sm:text-sm font-bold">
-                <button type="button" id="stabRides" onclick="switchStudentTab('rides')"
-                        class="flex-1 lg:w-full text-center lg:text-left px-4 py-3 rounded-2xl bg-purple-900 text-white shadow-sm transition">
-                    Passenger Rides
-                </button>
-                <button type="button" id="stabProfile" onclick="switchStudentTab('profile')"
+                <button type="button" id="stabDashboard" onclick="switchStudentTab('dashboard')"
                         class="flex-1 lg:w-full text-center lg:text-left px-4 py-3 rounded-2xl text-slate-600 hover:bg-slate-100 transition">
-                    My Profile
+                    Dashboard
+                </button>
+                <button type="button" id="stabRides" onclick="switchStudentTab('rides')"
+                        class="flex-1 lg:w-full text-center lg:text-left px-4 py-3 rounded-2xl text-slate-600 hover:bg-slate-100 transition">
+                    Passenger Rides
                 </button>
                 <button type="button" id="stabDriver" onclick="switchStudentTab('driver')"
                         class="hidden flex-1 lg:w-full text-center lg:text-left px-4 py-3 rounded-2xl text-slate-600 hover:bg-slate-100 transition">
                     Driver Mode
+                </button>
+                <button type="button" id="stabProfile" onclick="switchStudentTab('profile')"
+                        class="flex-1 lg:w-full text-center lg:text-left px-4 py-3 rounded-2xl text-slate-600 hover:bg-slate-100 transition">
+                    My Profile
                 </button>
             </nav>
         </aside>
@@ -216,8 +220,13 @@
         <!-- Right Content Area -->
         <div class="lg:col-span-8 space-y-5">
 
-            <!-- TAB 1: PASSENGER RIDES (Module 2 & 3 Integration Slot) -->
-            <div id="panelRides" class="space-y-4">
+            <!-- TAB: DASHBOARD (Module 4) -->
+            <div id="panelDashboard" class="hidden">
+                <div id="m4-root"></div>
+            </div>
+
+            <!-- TAB: PASSENGER RIDES (Module 2 & 3 Integration Slot) -->
+            <div id="panelRides" class="hidden space-y-4">
                 <div class="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-7 shadow-sm space-y-3">
                     <div class="flex items-center justify-between">
                         <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Find & Book a Campus Ride</h3>
@@ -253,7 +262,7 @@
                 </div>
             </div>
 
-            <!-- TAB 2: PERSONAL PROFILE (UC03 & UC04) -->
+            <!-- TAB: PERSONAL PROFILE (UC03 & UC04) -->
             <div id="panelProfile" class="hidden">
                 <form onsubmit="handleUpdateProfile(event)" class="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-7 shadow-sm space-y-5">
                     <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Personal Profile Details</h3>
@@ -275,7 +284,7 @@
                 </form>
             </div>
 
-            <!-- TAB 3: DRIVER ONBOARDING & VERIFIED DRIVER VIEW (UC05 & UC06) -->
+            <!-- TAB: DRIVER ONBOARDING & VERIFIED DRIVER VIEW (UC05 & UC06) -->
             <div id="panelDriver" class="hidden space-y-5">
                 <!-- Verified Driver Summary (shown after Admin approves) -->
                 <div id="verifiedDriverSummary" class="hidden bg-emerald-50/90 border border-emerald-200 rounded-3xl p-6 sm:p-7 shadow-sm space-y-4">
@@ -294,7 +303,7 @@
                     </button>
                 </div>
 
-                <!-- Driver Onboarding Forms (Side-by-side on laptop, stacked on phone) -->
+                <!-- Driver Onboarding Forms -->
                 <div id="driverOnboardingForms" class="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <form onsubmit="handleSaveVehicle(event)" class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm space-y-4">
                         <div class="flex items-center justify-between">
@@ -348,7 +357,7 @@
         </div>
     </section>
 
-    <!-- ==================== SYSTEM ADMIN REVIEW SCREEN (UC07) ==================== -->
+    <!-- ==================== SYSTEM ADMIN REVIEW SCREEN (UC07 + Module 4 overview) ==================== -->
     <section id="adminSection" class="hidden w-full space-y-6">
         <div class="bg-gradient-to-r from-slate-900 to-purple-950 text-white rounded-3xl p-6 sm:p-8 shadow-md">
             <span class="text-xs uppercase tracking-widest text-amber-400 font-bold">System Administrator</span>
@@ -356,6 +365,7 @@
             <p class="text-xs sm:text-sm text-slate-300 mt-1">Review student driving licences and road tax before granting Driver privileges.</p>
         </div>
         <div id="pendingReviewsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        <div id="m4-admin-root" class="pt-2"></div>
     </section>
 
 </main>
@@ -365,6 +375,7 @@
     USMove • CAT304 Group 17 • Universiti Sains Malaysia
 </footer>
 
+<script src="module4_dashboard.js"></script>
 <script>
     let authToken = localStorage.getItem("usmove_token") || "";
     let pendingVerifyEmail = "";
@@ -412,9 +423,10 @@
         document.getElementById("viewApprovedRoadTaxBtn").onclick = null;
 
         document.getElementById("stabDriver").classList.add("hidden");
+        document.getElementById("stabRides").classList.remove("hidden");
         document.getElementById("passengerApplyDriverCard").classList.remove("hidden");
         document.getElementById("approvedDriverBanner").classList.add("hidden");
-        switchStudentTab("rides");
+        showStudentTab("dashboard");
     }
 
     function switchAuthTab(tab) {
@@ -430,16 +442,24 @@
             : "flex-1 py-2.5 text-sm font-semibold rounded-xl text-slate-500 hover:text-slate-800 transition";
     }
 
-    function switchStudentTab(tab) {
-        clearAlert();
-        const tabs = ["rides", "profile", "driver"];
-        tabs.forEach(t => {
+    const STUDENT_TABS = ["dashboard", "rides", "driver", "profile"];
+
+    // Only toggles panels and nav styling. Does not load any data.
+    function showStudentTab(tab) {
+        STUDENT_TABS.forEach(t => {
+            const key = t.charAt(0).toUpperCase() + t.slice(1);
             const active = t === tab;
-            document.getElementById(`panel${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.toggle("hidden", !active);
-            document.getElementById(`stab${t.charAt(0).toUpperCase() + t.slice(1)}`).className = active
+            document.getElementById(`panel${key}`).classList.toggle("hidden", !active);
+            document.getElementById(`stab${key}`).className = active
                 ? "flex-1 lg:w-full text-center lg:text-left px-4 py-3 rounded-2xl bg-purple-900 text-white shadow-sm transition"
                 : "flex-1 lg:w-full text-center lg:text-left px-4 py-3 rounded-2xl text-slate-600 hover:bg-slate-100 transition";
         });
+    }
+
+    function switchStudentTab(tab) {
+        clearAlert();
+        showStudentTab(tab);
+        if (tab === "dashboard") window.initModule4?.();
     }
 
     function openDriverApplication() {
@@ -503,7 +523,6 @@
                     intended_role: intendedRole,
                 }),
             });
-            localStorage.setItem(`usmove_intended_${email}`, intendedRole);
             pendingVerifyEmail = email;
             document.getElementById("otpTargetEmail").textContent = email;
             document.getElementById("otpCode").value = data.demo_otp || "";
@@ -555,6 +574,7 @@
         }
     }
 
+    // All role decisions use data from the server (/api/users/me), not localStorage
     async function loadDashboard() {
         if (!authToken) return;
         resetDashboardState();
@@ -567,6 +587,7 @@
                 document.getElementById("studentSection").classList.add("hidden");
                 document.getElementById("adminSection").classList.remove("hidden");
                 await loadAdminQueue();
+                window.initModule4?.("#m4-admin-root");
                 return;
             }
 
@@ -578,13 +599,13 @@
             document.getElementById("editFullName").value = profile.full_name;
             document.getElementById("editPhone").value = profile.phone_number || "";
 
-            const intendedRole = localStorage.getItem(`usmove_intended_${profile.email.toLowerCase()}`);
-            const hasDriverActivity = profile.role === "Driver" || profile.vehicle || profile.documents || intendedRole === "Driver";
+            const isDriver = profile.role === "Driver";
+            const hasApplication = isDriver || !!profile.vehicle || !!profile.documents;
 
-            if (hasDriverActivity) {
-                document.getElementById("stabDriver").classList.remove("hidden");
-                document.getElementById("passengerApplyDriverCard").classList.add("hidden");
-            }
+            // Passenger Rides hidden for drivers; Driver Mode shown only when there is an application
+            document.getElementById("stabRides").classList.toggle("hidden", isDriver);
+            document.getElementById("stabDriver").classList.toggle("hidden", !hasApplication);
+            document.getElementById("passengerApplyDriverCard").classList.toggle("hidden", hasApplication);
 
             if (profile.vehicle) {
                 document.getElementById("carModel").value = profile.vehicle.car_model;
@@ -604,7 +625,6 @@
 
                 if (profile.documents.status === "Approved") {
                     badge.className = "text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
-                    document.getElementById("approvedDriverBanner").classList.remove("hidden");
                     document.getElementById("verifiedDriverSummary").classList.remove("hidden");
                     document.getElementById("driverOnboardingForms").classList.add("hidden");
                     document.getElementById("approvedVehicleInfo").textContent = profile.vehicle
@@ -617,14 +637,14 @@
                     const remark = document.getElementById("adminRemarkText");
                     remark.textContent = "Admin Remark: " + (profile.documents.admin_remark || "Rejected");
                     remark.classList.remove("hidden");
-                    switchStudentTab("driver");
                 } else {
                     badge.className = "text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800";
-                    switchStudentTab("driver");
                 }
-            } else if (intendedRole === "Driver") {
-                switchStudentTab("driver");
             }
+
+            // Always land on Dashboard after login
+            showStudentTab("dashboard");
+            window.initModule4?.();
         } catch (err) {
             logout(false);
         }
@@ -745,6 +765,7 @@
         if (callApi && authToken) {
             try { await apiRequest("/api/auth/logout", { method: "POST" }); } catch (_) {}
         }
+        window.clearModule4?.();
         authToken = "";
         localStorage.removeItem("usmove_token");
         resetDashboardState();

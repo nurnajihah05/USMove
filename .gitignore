@@ -1,9 +1,17 @@
 # Python virtual environment
 venv/
 .venv/
+
 # Python cache
 __pycache__/
 *.py[cod]
-#Local database
+
+# Local database
 usmove.db
 *.db
+
+# Environment variables
+.env
+
+# IDE settings
+.idea/
