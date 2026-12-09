@@ -1,6 +1,6 @@
 import enum
 from datetime import datetime
-from sqlalchemy import Column, Integer, String, Boolean, DateTime, Enum, ForeignKey, Text
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, Enum, ForeignKey, Text, Float, Numeric, CheckConstraint
 from sqlalchemy.orm import relationship
 from database import Base
 
@@ -17,6 +17,31 @@ class VerificationStatus(str, enum.Enum):
     APPROVED = "Approved"
     REJECTED = "Rejected"
 
+# MODULE 2 / MODULE 3 SHARED ENUMS
+
+class TripStatus(str, enum.Enum):
+    PUBLISHED = "Published"
+    CANCELLED = "Canceled"
+    COMPLETED = "Completed"
+
+class BookingStatus(str, enum.Enum):
+    PENDING = "Pending"
+    CONFIRMED = "Confirmed"
+    REJECTED = "Rejected"
+    CANCELLED = "Cancelled"
+    COMPLETED = "Completed"
+
+class PaymentMethod(str, enum.Enum):
+    CASH = "Cash"
+    ONLINE = "Online"
+
+class PaymentStatus(str, enum.Enum):
+    PENDING =  "Pending"
+    PAID = "Paid"
+    FAILED = "Failed"
+    REFUNDED = "Refunded"
+
+# MODULE 1: USER
 
 class User(Base):
     __tablename__ = "users"
@@ -38,6 +63,19 @@ class User(Base):
     vehicle = relationship("Vehicle", back_populates="owner", uselist=False)
     documents = relationship("DriverDocument", back_populates="driver", uselist=False)
 
+    driver_trips = relationship(
+        "Trip",
+        back_populates = "driver",
+        foreign_keys = "Trip.driver_id"
+    )
+
+    passenger_bookings = relationship(
+        "Booking",
+        back_populates = "passenger",
+        foreign_keys = "Booking.passenger_id"
+    )
+
+# MODULE 1: VEHICLE
 
 class Vehicle(Base):
     __tablename__ = "vehicles"
@@ -50,6 +88,7 @@ class Vehicle(Base):
 
     owner = relationship("User", back_populates="vehicle")
 
+# MODULE 1: DRIVER DOCUMENT
 
 class DriverDocument(Base):
     __tablename__ = "driver_documents"
@@ -64,3 +103,16 @@ class DriverDocument(Base):
     reviewed_at = Column(DateTime, nullable=True)
 
     driver = relationship("User", back_populates="documents")
+
+    # SHARED TRIP MODULE: MODULE 2 + MODULE 3
+
+    class Trip(Base):
+        __tablename__ = "trips"
+
+        trip_id = Column(Integer, primary_key = Trues, index = True, autoincrement = True)
+        driver_id = Column(Integer, ForeignKey("users.user_id"), nullable = False)
+
+        origin = Column(String(255), nullable = False)
+        destination = Column(String(255), nullable = False)
+
+        # Coordinates support
