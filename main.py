@@ -7,6 +7,7 @@ from database import Base, SessionLocal, engine
 from models import User, UserRole
 from module1_auth_profile import router as module1_router
 from security import hash_password
+from module4_dashboard import router as module4_router, seed_campus_routes
 
 # Create database tables automatically if they do not exist yet
 Base.metadata.create_all(bind=engine)
@@ -32,6 +33,7 @@ app.mount("/app", StaticFiles(directory="frontend", html=True), name="frontend")
 
 # Register Module 1 router (and future Module 2, 3, 4 routers)
 app.include_router(module1_router)
+app.include_router(module4_router)
 
 
 @app.on_event("startup")
@@ -50,6 +52,14 @@ def seed_default_admin():
             )
             db.add(admin)
             db.commit()
+    finally:
+        db.close()
+
+@app.on_event("startup")
+def seed_routes_on_startup():
+    db = SessionLocal()
+    try:
+        seed_campus_routes(db)
     finally:
         db.close()
 
