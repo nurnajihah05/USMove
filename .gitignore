@@ -15,3 +15,6 @@ usmove.db
 
 # IDE settings
 .idea/
+
+# Local uploaded documents
+uploads/
