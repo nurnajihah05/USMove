@@ -15,6 +15,13 @@ from models import (
     UserRole,
     VerificationStatus,
 )
+from booking_rules import (
+    cancel_trip_bookings,
+    complete_trip_bookings,
+    fare_per_passenger,
+    finalize_trip_fares,
+    reject_pending_bookings,
+)
 from schemas_module2 import TripCreateRequest, TripResponse, TripStatusRequest
 from security import require_roles
 
@@ -51,6 +58,12 @@ LOCATION_COORDINATES = {
 
 EARTH_RADIUS_KM = 6371.0
 
+ALLOWED_TRANSITIONS = {
+    TripStatus.ACTIVE: {TripStatus.ONGOING, TripStatus.CANCELLED},
+    TripStatus.ONGOING: {TripStatus.COMPLETED, TripStatus.CANCELLED},
+    TripStatus.COMPLETED: set(),
+    TripStatus.CANCELLED: set(),
+}
 
 def haversine_km(origin: str, destination: str) -> float:
     if origin not in LOCATION_COORDINATES or destination not in LOCATION_COORDINATES:
@@ -60,19 +73,6 @@ def haversine_km(origin: str, destination: str) -> float:
     lat1, lng1, lat2, lng2 = map(radians, (lat1, lng1, lat2, lng2))
     a = sin((lat2 - lat1) / 2) ** 2 + cos(lat1) * cos(lat2) * sin((lng2 - lng1) / 2) ** 2
     return 2 * EARTH_RADIUS_KM * asin(sqrt(a))
-
-
-def fare_per_passenger(trip: Trip) -> Decimal:
-    confirmed_seats = sum(
-        b.seats_booked
-        for b in trip.bookings
-        if b.status in (BookingStatus.CONFIRMED, BookingStatus.COMPLETED)
-    )
-    passenger_count = confirmed_seats or 1
-    return (Decimal(str(trip.total_fare)) / Decimal(passenger_count)).quantize(
-        Decimal("0.01"), rounding=ROUND_HALF_UP
-    )
-
 
 def trip_response(trip: Trip, match_score: float | None = None) -> TripResponse:
     vehicle = trip.driver.vehicle if trip.driver else None
@@ -94,11 +94,9 @@ def trip_response(trip: Trip, match_score: float | None = None) -> TripResponse:
         created_at=trip.created_at,
     )
 
-
 @router.get("/locations")
 def get_locations():
     return {"locations": SUPPORTED_LOCATIONS}
-
 
 @router.post("", response_model=TripResponse, status_code=status.HTTP_201_CREATED)
 def create_trip(
@@ -137,7 +135,6 @@ def create_trip(
     db.commit()
     db.refresh(trip)
     return trip_response(trip)
-
 
 @router.get("", response_model=list[TripResponse])
 def search_trips(
@@ -183,7 +180,6 @@ def search_trips(
     trips = query.order_by(Trip.departure_datetime.asc()).all()
     return [trip_response(trip) for trip in trips]
 
-
 @router.get("/recommendations", response_model=list[TripResponse])
 def recommend_trips(
     pickup: str = Query(...),
@@ -215,7 +211,6 @@ def recommend_trips(
     ranked.sort(key=lambda item: item[0], reverse=True)
     return [trip_response(trip, score) for score, trip in ranked[:20]]
 
-
 @router.get("/my", response_model=list[TripResponse])
 def my_trips(
     db: Session = Depends(get_db),
@@ -224,7 +219,6 @@ def my_trips(
     trips = db.query(Trip).filter(Trip.driver_id == current_user.user_id).order_by(Trip.departure_datetime.desc()).all()
     return [trip_response(trip) for trip in trips]
 
-
 @router.get("/{trip_id}", response_model=TripResponse)
 def get_trip(trip_id: int, db: Session = Depends(get_db)):
     trip = db.query(Trip).filter(Trip.trip_id == trip_id).first()
@@ -232,8 +226,7 @@ def get_trip(trip_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Trip not found.")
     return trip_response(trip)
 
-
-@router.patch("/{trip_id}/status", response_model=TripResponse)
+@router.patch("/{trip_id}/status", response_model = TripResponse)
 def update_trip_status(
     trip_id: int,
     payload: TripStatusRequest,
@@ -242,17 +235,20 @@ def update_trip_status(
 ):
     trip = db.query(Trip).filter(Trip.trip_id == trip_id).first()
     if not trip:
-        raise HTTPException(status_code=404, detail="Trip not found.")
+        raise HTTPException(status_code = 404, detail = "Trip not found.")
     if trip.driver_id != current_user.user_id:
-        raise HTTPException(status_code=403, detail="You are not authorised to manage this trip.")
-    if trip.status == TripStatus.COMPLETED:
-        raise HTTPException(status_code=400, detail="A completed trip cannot be changed.")
+        raise HTTPException(status_code = 403, detail = "You are not authorised to manage this trip.")
+    if payload.status not in ALLOWED_TRANSITIONS[trip.status]:
+        raise HTTPException(status_code = 400, detail = f"A {trip.status.value} trip cannot be changed to {payload.status.value}.")
+    
+    if payload.status == TripStatus.ONGOING:
+        reject_pending_bookings(trip)
+        finalize_trip_fares(trip)
+    elif payload.status == TripStatus.COMPLETED:
+        complete_trip_bookings(trip)
+    elif payload.status == TripStatus.CANCELLED:
+        cancel_trip_bookings(db, trip)
     trip.status = payload.status
-
-    if payload.status == TripStatus.CANCELLED:
-        for booking in trip.bookings:
-            if booking.status in (BookingStatus.PENDING, BookingStatus.CONFIRMED):
-                booking.status = BookingStatus.CANCELLED
 
     db.commit()
     db.refresh(trip)
