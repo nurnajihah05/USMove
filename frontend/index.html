@@ -227,15 +227,7 @@
 
             <!-- TAB: PASSENGER RIDES (Module 2 & 3 Integration Slot) -->
             <div id="panelRides" class="hidden space-y-4">
-                <div class="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-7 shadow-sm space-y-3">
-                    <div class="flex items-center justify-between">
-                        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Find & Book a Campus Ride</h3>
-                        <span class="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800">Module 2 & 3</span>
-                    </div>
-                    <p class="text-sm text-slate-600 leading-relaxed">
-                        Searching USM campus trips and requesting seats will appear here once <strong>Module 2 (Trip Management)</strong> and <strong>Module 3 (Booking & Fare Split)</strong> are merged into the repository.
-                    </p>
-                </div>
+                <div id="module2-passenger-root"></div>
 
                 <!-- Optional button for Passengers who later decide to become Drivers -->
                 <div id="passengerApplyDriverCard" class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -298,6 +290,7 @@
                         <span class="text-slate-300">|</span>
                         <button type="button" id="viewApprovedRoadTaxBtn" class="underline text-purple-900 font-bold">View My Road Tax</button>
                     </div>
+                    <div id="module2-driver-root"></div>
                     <button type="button" onclick="toggleDriverEditForms()" class="text-xs font-semibold text-slate-600 underline hover:text-slate-900">
                         Update vehicle or re-upload documents
                     </button>
@@ -376,6 +369,7 @@
 </footer>
 
 <script src="module4_dashboard.js"></script>
+<script src="module2_trip.js"></script>
 <script>
     let authToken = localStorage.getItem("usmove_token") || "";
     let pendingVerifyEmail = "";
@@ -460,6 +454,8 @@
         clearAlert();
         showStudentTab(tab);
         if (tab === "dashboard") window.initModule4?.();
+        if (tab === "rides") window.initModule2Passenger?.();
+        if (tab === "driver") window.initModule2Driver?.();
     }
 
     function openDriverApplication() {
