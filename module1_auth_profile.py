@@ -41,6 +41,22 @@ ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".pdf"}
 MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024  # 5 MB per document
 
 
+def promote_pending_driver_applicants(db: Session) -> None:
+    applicants = (
+        db.query(User)
+        .join(DriverDocument, User.user_id == DriverDocument.user_id)
+        .filter(
+            User.role == UserRole.PASSENGER,
+            DriverDocument.status.in_([VerificationStatus.PENDING, VerificationStatus.APPROVED]),
+        )
+        .all()
+    )
+    if applicants:
+        for applicant in applicants:
+            applicant.role = UserRole.DRIVER
+        db.commit()
+
+
 # ==============================================================================
 # UC01: USM Student Registration & Email Ownership Verification
 # ==============================================================================
@@ -65,6 +81,7 @@ def register_student(payload: UserRegisterRequest, db: Session = Depends(get_db)
     if existing_user and not existing_user.is_verified:
         existing_user.full_name = payload.full_name.strip()
         existing_user.password_hash = hash_password(payload.password)
+        existing_user.role = payload.intended_role
         existing_user.otp_code = otp
         existing_user.otp_expires_at = expiry
         db.commit()
@@ -75,8 +92,7 @@ def register_student(payload: UserRegisterRequest, db: Session = Depends(get_db)
             full_name=payload.full_name.strip(),
             email=payload.email,
             password_hash=hash_password(payload.password),
-            # Starts as Passenger until email verified & driver documents approved by Admin
-            role=UserRole.PASSENGER,
+            role=payload.intended_role,
             is_verified=False,
             otp_code=otp,
             otp_expires_at=expiry,
@@ -219,6 +235,7 @@ def register_vehicle_details(
         )
         db.add(vehicle)
 
+    current_user.role = UserRole.DRIVER
     db.commit()
     db.refresh(vehicle)
     return vehicle
@@ -285,6 +302,7 @@ async def upload_driver_documents(
         )
         db.add(doc_record)
 
+    current_user.role = UserRole.DRIVER
     db.commit()
     db.refresh(doc_record)
     return doc_record

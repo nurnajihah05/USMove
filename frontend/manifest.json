@@ -1,0 +1,19 @@
+{
+  "name": "USMove - USM Campus Carpooling",
+  "short_name": "USMove",
+  "description": "Campus carpooling for Universiti Sains Malaysia.",
+  "start_url": "/app/",
+  "scope": "/app/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f8fafc",
+  "theme_color": "#581c87",
+  "icons": [
+    {
+      "src": "/app/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

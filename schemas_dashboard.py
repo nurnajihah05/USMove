@@ -74,7 +74,7 @@ class AdminOverviewResponse(BaseModel):
     start_date: Optional[date] = None
     end_date: Optional[date] = None
     trips_offered: int
-    passenger_matched: int
+    passengers_matched: int
     seats_occupied: int
     completed_bookings: int
     cancelled_bookings: int

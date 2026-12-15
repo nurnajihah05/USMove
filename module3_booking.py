@@ -1,15 +1,28 @@
 from decimal import Decimal, ROUND_HALF_UP
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models import (User, UserRole, Trip, TripStatus, Booking, BookingStatus,)
+from models import (
+    User,
+    UserRole,
+    Trip,
+    TripStatus,
+    Booking,
+    BookingStatus,
+    DriverLocation,
+    Payment,
+    PaymentStatus,
+)
 from schemas_module3 import (
     BookingCreateRequest,
     BookingDecisionRequest,
     BookingCancellationRequest,
     BookingResponse,
+    PaymentCreateRequest,
+    PaymentResponse,
 )
 from security import get_current_user, require_roles
 
@@ -361,6 +374,19 @@ def cancel_booking(
             },
             synchronize_session = False
         )
+        another_confirmed_booking = (
+            db.query(Booking)
+            .filter(
+                Booking.trip_id == trip.trip_id,
+                Booking.booking_id != booking_id,
+                Booking.status == BookingStatus.CONFIRMED,
+            )
+            .first()
+        )
+        if not another_confirmed_booking:
+            db.query(DriverLocation).filter(
+                DriverLocation.trip_id == trip.trip_id
+            ).delete(synchronize_session=False)
 
     try:
         db.commit()
@@ -374,3 +400,57 @@ def cancel_booking(
         )
 
     return booking
+
+
+@router.post(
+    "/bookings/{booking_id}/payments",
+    response_model=PaymentResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def record_booking_payment(
+    booking_id: int,
+    payload: PaymentCreateRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles([UserRole.PASSENGER])),
+):
+    booking = db.query(Booking).filter(Booking.booking_id == booking_id).first()
+    if not booking:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found.")
+    if booking.passenger_id != current_user.user_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You are not authorised to pay for this booking.")
+    if booking.status != BookingStatus.CONFIRMED:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only confirmed bookings can be paid.")
+    if payload.method != "Cash":
+        raise HTTPException(
+            status_code=status.HTTP_501_NOT_IMPLEMENTED,
+            detail="Electronic payments are not configured. Cash is the only supported payment method.",
+        )
+    existing_payment = (
+        db.query(Payment)
+        .filter(
+            Payment.booking_id == booking_id,
+            Payment.status.in_([PaymentStatus.PENDING, PaymentStatus.RECORDED]),
+        )
+        .first()
+    )
+    if existing_payment:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="A payment is already recorded for this booking.")
+
+    payment = Payment(
+        booking_id=booking_id,
+        amount=booking.finalized_fare if booking.finalized_fare is not None else booking.estimated_fare,
+        method=payload.method,
+        status=PaymentStatus.RECORDED,
+        recorded_at=datetime.now(timezone.utc).replace(tzinfo=None),
+    )
+    try:
+        db.add(payment)
+        db.commit()
+        db.refresh(payment)
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Unable to record payment. Please try again.",
+        )
+    return payment

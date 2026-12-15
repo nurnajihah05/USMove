@@ -34,6 +34,10 @@ class TripResponse(BaseModel):
     vehicle_plate: Optional[str] = None
     origin: str
     destination: str
+    origin_lat: Optional[float] = None
+    origin_lng: Optional[float] = None
+    destination_lat: Optional[float] = None
+    destination_lng: Optional[float] = None
     departure_datetime: datetime
     total_seats: int
     available_seats: int
@@ -42,3 +46,19 @@ class TripResponse(BaseModel):
     status: TripStatus
     match_score: Optional[float] = None
     created_at: Optional[datetime] = None
+
+
+class DriverLocationUpdateRequest(BaseModel):
+    latitude: float = Field(..., ge=-90, le=90)
+    longitude: float = Field(..., ge=-180, le=180)
+    accuracy_m: Optional[float] = Field(None, ge=0)
+
+
+class DriverLocationResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    trip_id: int
+    latitude: float
+    longitude: float
+    accuracy_m: Optional[float] = None
+    updated_at: datetime

@@ -156,8 +156,8 @@
     async function renderSuggestion(el) {
       el.innerHTML = `
         <p class="text-sm text-slate-600">
-          Publish a trip to start receiving passenger requests. Route suggestions based on
-          your destination and departure time will appear here once Module 2 is merged.
+          Passengers can find and request your published trips from their ride search.
+          Create or manage trips in Driver Mode.
         </p>`;
     }
 
@@ -222,7 +222,8 @@
 
     root.innerHTML = `
       <div class="space-y-6">
-        <h2 class="text-xl font-extrabold text-slate-900">Dashboard</h2>
+        <h2 id="m4-title" class="text-xl font-extrabold text-slate-900">Dashboard</h2>
+        <div id="m4-home-action"></div>
         <form id="m4-filter" class="flex flex-wrap gap-3 items-end bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
           <label class="text-xs font-bold text-slate-600">Start date
             <input type="date" name="start_date" class="block mt-1 border border-slate-200 rounded-xl px-3 py-2 text-sm">
@@ -240,6 +241,29 @@
     try {
       const me = await api("/users/me");
       role = me.role;
+      if (role === ROLE_DRIVER) {
+        $("#m4-title").textContent = "Driver Dashboard";
+        $("#m4-home-action").innerHTML = `
+          <section class="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-emerald-950">Manage your campus trips</h3>
+              <p class="text-sm text-emerald-800 mt-1">Create a trip or review passenger booking requests.</p>
+            </div>
+            <button type="button" onclick="switchStudentTab('driver')" class="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white">Create or manage trips</button>
+          </section>`;
+      } else if (role === ROLE_ADMIN) {
+        $("#m4-title").textContent = "Administrator Dashboard";
+      } else {
+        $("#m4-title").textContent = "Passenger Dashboard";
+        $("#m4-home-action").innerHTML = `
+          <section class="bg-purple-50 border border-purple-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-purple-950">Find your next campus ride</h3>
+              <p class="text-sm text-purple-800 mt-1">Search available trips and review recommendations from drivers.</p>
+            </div>
+            <button type="button" onclick="switchStudentTab('rides')" class="rounded-xl bg-purple-900 px-4 py-2.5 text-sm font-bold text-white">Book a trip</button>
+          </section>`;
+      }
     } catch (e) {
       $("#m4-sections").innerHTML = `<p class="text-red-700">${esc(e.message)}</p>`;
       return;

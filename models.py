@@ -161,6 +161,13 @@ class Trip(Base):
         back_populates = "trip"
     )
 
+    driver_location = relationship(
+        "DriverLocation",
+        back_populates="trip",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
+
     __table_args__ = (
          CheckConstraint(
             "total_seats > 0",
@@ -175,6 +182,21 @@ class Trip(Base):
             name = "check_trip_total_fare"
         ),
     )
+
+# Current, consented driver location for a trip with confirmed bookings.
+class DriverLocation(Base):
+    __tablename__ = "driver_locations"
+
+    location_id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    trip_id = Column(Integer, ForeignKey("trips.trip_id"), unique=True, nullable=False)
+    driver_id = Column(Integer, ForeignKey("users.user_id"), nullable=False)
+    latitude = Column(Float, nullable=False)
+    longitude = Column(Float, nullable=False)
+    accuracy_m = Column(Float, nullable=True)
+    updated_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    trip = relationship("Trip", back_populates="driver_location")
+    driver = relationship("User")
 
 # BOOKING
 

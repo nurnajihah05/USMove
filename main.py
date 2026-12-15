@@ -5,7 +5,7 @@ from fastapi.staticfiles import StaticFiles
 
 from database import Base, SessionLocal, engine
 from models import User, UserRole
-from module1_auth_profile import router as module1_router
+from module1_auth_profile import promote_pending_driver_applicants, router as module1_router
 from security import hash_password
 from module2_trip import router as module2_router
 from module3_booking import router as module3_router
@@ -68,9 +68,23 @@ def seed_routes_on_startup():
         db.close()
 
 
+@app.on_event("startup")
+def promote_existing_driver_applicants():
+    db = SessionLocal()
+    try:
+        promote_pending_driver_applicants(db)
+    finally:
+        db.close()
+
+
 @app.get("/")
 def health_check():
     return {"status": "online", "project": "USMove", "app_url": "http://127.0.0.1:8000/app"}
+
+
+@app.get("/api/config/maps")
+def google_maps_configuration():
+    return {"google_maps_api_key": os.getenv("GOOGLE_MAPS_API_KEY", "")}
 
 
 if __name__ == "__main__":
@@ -79,4 +93,4 @@ if __name__ == "__main__":
     import uvicorn
 
     threading.Timer(1.5, lambda: webbrowser.open("http://127.0.0.1:8000/app")).start()
-    uvicorn.run(app, host="127.0.0.1", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=8000)
