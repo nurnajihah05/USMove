@@ -103,5 +103,7 @@ class TripMatchResponse(BaseModel):
 class ManualPaymentCreateRequest(BaseModel):
     method: Literal[
         "Cash",
-        "Bank Transfer"
+        "Bank Transfer",
+        "DuitNowQR",
+        "E-Wallet"
     ]
