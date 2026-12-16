@@ -283,7 +283,7 @@ async function cancelModule2Trip(tripId) {
         await module2Request(`/api/trips/${tripId}/status`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ status: "Canceled" }),
+            body: JSON.stringify({ status: "Cancelled" }),
         });
         window.stopModule3LocationSharingForTrip?.(tripId);
         showAlert("Trip cancelled.");
