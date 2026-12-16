@@ -98,3 +98,10 @@ class TripMatchResponse(BaseModel):
 
     time_difference_minutes: float
     match_score: float
+
+# MANUAL PAYMENT REQUEST
+class ManualPaymentCreateRequest(BaseModel):
+    method: Literal[
+        "Cash",
+        "Bank Transfer"
+    ]

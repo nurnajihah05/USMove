@@ -26,6 +26,7 @@ from schemas_module3 import (
     PaymentResponse,
     TripMatchRequest,
     TripMatchResponse,
+    ManualPaymentCreateRequest
 )
 from security import get_current_user, require_roles
 
@@ -556,3 +557,91 @@ def find_matching_trips(
     matches.sort(key = lambda trip: trip["match_score"], reverse = True)
 
     return matches
+
+# PASSENGER SUBMITS MANUAL PAYMENT
+
+@router.post(
+    "/bookings/{booking_id}/payments/manual",
+    response_model = PaymentResponse,
+    status_code = status.HTTP_201_CREATED
+)
+
+def create_manual_payment(
+    booking_id: int,
+    payload: ManualPaymentCreateRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(
+        require_roles([UserRole.PASSENGER])
+    )
+):
+    
+    booking = (
+        db.query(Booking)
+        .filter(Booking.booking_id == booking_id)
+        .first()
+    )
+
+    if not booking:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "Booking not found."
+        )
+
+    if booking.passenger_id != current_user.user_id:
+        raise HTTPException(
+            status_code = status.HTTP_403_FORBIDDEN,
+            detail = "You are not authorised to pay for this booking."
+        )
+
+    if booking.status not in (BookingStatus.CONFIRMED, BookingStatus.COMPLETED):
+        raise HTTPException(
+            status_code = status.HTTP_400_BAD_REQUEST,
+            detail = "Only confirmed bookings can receive payment."
+        )
+
+    existing_payment = (
+        db.query(Payment)
+        .filter(
+            Payment.booking_id == booking_id,
+            Payment.status.in_([
+                PaymentStatus.PENDING,
+                PaymentStatus.RECORDED
+            ])
+        )
+        .first()
+    )
+
+    if existing_payment:
+        raise HTTPException(
+            status_code = status.HTTP_409_CONFLICT,
+            detail = "A pending or completed payment already exists."
+        )
+
+    # amount comes from the server, never from the client
+    payment_amount = (
+        booking.finalized_fare
+        if booking.finalized_fare is not None
+        else booking.estimated_fare
+    )
+
+    payment = Payment(
+        booking_id = booking.booking_id,
+        amount = payment_amount,
+        method = payload.method,
+        status = PaymentStatus.PENDING
+    )
+
+    try:
+        db.add(payment)
+        db.commit()
+        db.refresh(payment)
+
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code = status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail = "Unable to create payment record."
+        )
+        
+    
+    return payment
