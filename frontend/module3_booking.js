@@ -8,6 +8,14 @@ function module3Escape(value) {
     );
 }
 
+const MODULE3_STATUS_RANK = { Pending: 0, Confirmed: 1, Completed: 2, Rejected: 3, Cancelled: 3 };
+
+function module3SortByStatus(items, statusKey) {
+    return [...items].sort((a, b) =>
+        (MODULE3_STATUS_RANK[a[statusKey]] ?? 0) - (MODULE3_STATUS_RANK[b[statusKey]] ?? 0)
+    );
+}
+
 let module3GoogleMapsPromise;
 let module3ActiveMap = null;
 const module3LocationWatchers = new Map();
@@ -267,7 +275,11 @@ function module3BookingCard(booking, trip, actions) {
 
 async function loadModule3PassengerBookings() {
     const root = document.getElementById("module3-passenger-root");
-    const bookings = await module3Request("/api/dashboard/passenger/bookings");
+    const bookings = module3SortByStatus(
+        await module3Request("/api/dashboard/passenger/bookings"),
+        "booking_status"
+    );
+
     if (!bookings.length) {
         root.innerHTML = `<section class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm"><h3 class="font-extrabold text-slate-900">My Booking Requests</h3><p class="text-sm text-slate-500 mt-3">You have no bookings yet.</p></section>`;
         return;
@@ -319,7 +331,11 @@ async function loadModule3PassengerBookings() {
 
 async function loadModule3DriverBookings() {
     const root = document.getElementById("module3-driver-root");
-    const bookings = await module3Request("/api/bookings/driver");
+    const bookings = module3SortByStatus(
+        await module3Request("/api/bookings/driver"),
+        "status"
+    );
+    
     if (!bookings.length) {
         root.innerHTML = `<section class="bg-white border border-slate-200/80 rounded-2xl p-4"><h4 class="text-sm font-extrabold text-slate-900">Booking Requests</h4><p class="text-xs text-slate-500 mt-2">No passenger requests yet.</p></section>`;
         return;

@@ -204,7 +204,10 @@ async function publishModule2Trip() {
 }
 
 async function loadModule2DriverTrips() {
-    const trips = await module2Request("/api/trips/my");
+    const tripRank = { Ongoing: 0, Active: 1, Completed: 2, Cancelled: 3 };
+    const trips = (await module2Request("/api/trips/my")).sort(
+        (a, b) => (tripRank[a.status] ?? 0) - (tripRank[b.status] ?? 0)
+    );
     const root = document.getElementById("m2DriverTrips");
 
     if (!trips.length) {
