@@ -23,6 +23,12 @@ from schemas_module2 import (
     TripResponse,
     TripStatusRequest,
 )
+from booking_rules import (
+    cancel_trip_bookings,
+    complete_trip_bookings,
+    finalize_trip_fares,
+    reject_pending_bookings,
+)
 from security import get_current_user, require_roles
 
 
@@ -364,9 +370,15 @@ def update_trip_status(
     trip.status = payload.status
 
     if payload.status == TripStatus.CANCELLED:
-        for booking in trip.bookings:
-            if booking.status in (BookingStatus.PENDING, BookingStatus.CONFIRMED):
-                booking.status = BookingStatus.CANCELLED
+        cancel_trip_bookings(db, trip)
+
+    if payload.status in (TripStatus.ONGOING, TripStatus.COMPLETED):
+        reject_pending_bookings(trip)
+        finalize_trip_fares(trip)
+
+    if payload.status == TripStatus.COMPLETED:
+        complete_trip_bookings(trip)
+
     if payload.status in (TripStatus.CANCELLED, TripStatus.COMPLETED):
         db.query(DriverLocation).filter(DriverLocation.trip_id == trip_id).delete(
             synchronize_session=False

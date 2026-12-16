@@ -1,5 +1,6 @@
 from decimal import Decimal, ROUND_HALF_UP
 from datetime import datetime, timezone
+from math import radians, sin, cos, asin, sqrt
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -23,8 +24,15 @@ from schemas_module3 import (
     BookingResponse,
     PaymentCreateRequest,
     PaymentResponse,
+    TripMatchRequest,
+    TripMatchResponse,
+    ManualPaymentCreateRequest
 )
+from booking_rules import estimate_booking_fare
 from security import get_current_user, require_roles
+
+# PAYMENT METHODS DRIVER CAN CONFIRM BY HAND
+MANUAL_PAYMENT_METHODS = ("Cash", "Bank Transfer", "DuitNow QR","E-Wallet")
 
 # BOOKING & MATCHMAKING
 
@@ -33,7 +41,20 @@ router = APIRouter(
     tags = ["Module 3: Booking & Matchmaking"]
 )
 
-# M3-UC01: PASSENGER SUBMITS BOOKING REQUEST
+# HAVERSINE DISTANCE CALCULATION
+
+def calculate_distance_km(lat1, lng1, lat2, lng2):
+    lat1, lng1, lat2, lng2 = map(radians, [lat1, lng1, lat2, lng2])
+    dlat = lat2 - lat1
+    dlng = lng2 - lng1
+
+    a = (
+        sin(dlat / 2) ** 2 + cos(lat1) * cos(lat2) * sin(dlng / 2) ** 2
+    )
+
+    return 6371 * 2 * asin(sqrt(a))
+
+# PASSENGER SUBMITS BOOKING REQUEST
 
 @router.post(
     "/bookings",
@@ -75,10 +96,8 @@ def create_booking(
             detail = "Insufficient available seats for this request."
         )
 
-    # Calculate estimated fare based on equal seat sharing
-    estimated_fare = (
-        Decimal(str(trip.total_fare)) / Decimal(str(trip.total_seats)) * Decimal(payload.seats_booked)
-    ).quantize(Decimal("0.01"), rounding = ROUND_HALF_UP)
+    # Estimated fare if this booking joins the confirmed passengers
+    estimated_fare = estimate_booking_fare(trip, payload.seats_booked)
 
     booking = Booking(
         trip_id = trip.trip_id,
@@ -104,7 +123,7 @@ def create_booking(
     # Seats are NOT deducted at this stage.
     return booking
 
-# M3-UC02: PASSENGER VIEWS OWN BOOKINGS
+# PASSENGER VIEWS OWN BOOKINGS
 
 @router.get(
     "/bookings/my",
@@ -126,7 +145,7 @@ def view_my_booking(
 
     return bookings
 
-# M3-UC03: DRIVER VIEWS BOOKING REQUESTS
+# DRIVER VIEWS BOOKING REQUESTS
 
 @router.get(
     "/bookings/driver",
@@ -149,7 +168,7 @@ def view_driver_bookings(
 
     return bookings
 
-# M3-UC04: DRIVER ACCEPTS OR REJECTS BOOKING
+# DRIVER ACCEPTS OR REJECTS BOOKING
 
 @router.patch(
     "/bookings/{booking_id}/decision",
@@ -282,7 +301,7 @@ def decide_booking(
 
     return booking
 
-# M3-UC05: PASSENGER OR DRIVER CANCELS BOOKING
+# PASSENGER OR DRIVER CANCELS BOOKING
 
 @router.patch(
     "/bookings/{booking_id}/cancel",
@@ -339,6 +358,12 @@ def cancel_booking(
         raise HTTPException(
             status_code = status.HTTP_400_BAD_REQUEST,
             detail = "This booking cannot be cancelled."
+        )
+
+    if trip.status != TripStatus.ACTIVE:
+        raise HTTPException(
+            status_code = status.HTTP_400_BAD_REQUEST,
+            detail = "Bookings cannot be cancelled once the trip has started."
         )
 
     was_confirmed = booking.status == BookingStatus.CONFIRMED
@@ -401,56 +426,328 @@ def cancel_booking(
 
     return booking
 
+# SMART TRIP MATCHMAKING
 
 @router.post(
-    "/bookings/{booking_id}/payments",
-    response_model=PaymentResponse,
-    status_code=status.HTTP_201_CREATED,
+    "/trips/matches",
+    response_model = list[TripMatchResponse]
 )
-def record_booking_payment(
-    booking_id: int,
-    payload: PaymentCreateRequest,
+
+def find_matching_trips(
+    payload: TripMatchRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles([UserRole.PASSENGER])),
+    current_user: User = Depends(
+        require_roles([UserRole.PASSENGER])
+    )
 ):
-    booking = db.query(Booking).filter(Booking.booking_id == booking_id).first()
-    if not booking:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found.")
-    if booking.passenger_id != current_user.user_id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You are not authorised to pay for this booking.")
-    if booking.status != BookingStatus.CONFIRMED:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only confirmed bookings can be paid.")
-    if payload.method != "Cash":
-        raise HTTPException(
-            status_code=status.HTTP_501_NOT_IMPLEMENTED,
-            detail="Electronic payments are not configured. Cash is the only supported payment method.",
+
+    trips = (
+        db.query(Trip)
+        .filter(
+            Trip.status == TripStatus.ACTIVE,
+            Trip.available_seats >= payload.seats_needed,
+            Trip.driver_id != current_user.user_id,
+            Trip.origin_lat.isnot(None),
+            Trip.origin_lng.isnot(None),
+            Trip.destination_lat.isnot(None),
+            Trip.destination_lng.isnot(None),
         )
+        .all()
+    )
+
+    matches = []
+
+    for trip in trips:
+        time_difference = abs(
+            (trip.departure_datetime - payload.preferred_departure_datetime).total_seconds()
+        )
+
+        if time_difference > payload.departure_window_hours * 3600:
+            continue
+
+        pickup_distance = calculate_distance_km(
+            payload.pickup_lat, payload.pickup_lng,
+            trip.origin_lat, trip.origin_lng
+        )
+
+        destination_distance = calculate_distance_km(
+            payload.destination_lat, payload.destination_lng,
+            trip.destination_lat, trip.destination_lng
+        )
+
+        if pickup_distance > payload.pickup_radius_km:
+            continue
+        if destination_distance > payload.destination_radius_km:
+            continue
+
+        fare_per_seat = (
+            Decimal(str(trip.total_fare)) / Decimal(str(trip.total_seats))
+        ).quantize(Decimal("0.01"), rounding = ROUND_HALF_UP)
+
+        # weighted score (0-100): pickup 35%, destination 35%, time 30%
+        pickup_score = 1 - pickup_distance / payload.pickup_radius_km
+        destination_score = 1 - destination_distance / payload.destination_radius_km
+        time_score = 1 - time_difference / (payload.departure_window_hours * 3600)
+        match_score = round(
+            (0.35 * pickup_score + 0.35 * destination_score + 0.30 * time_score) * 100, 2
+        )
+
+        matches.append({
+            "trip_id": trip.trip_id,
+            "driver_id": trip.driver_id,
+            "origin": trip.origin,
+            "destination": trip.destination,
+            "departure_datetime": trip.departure_datetime,
+            "total_seats": trip.total_seats,
+            "available_seats": trip.available_seats,
+            "total_fare": trip.total_fare,
+            "estimated_fare_per_seat": fare_per_seat,
+            "pickup_distance_km": round(pickup_distance, 2),
+            "destination_distance_km": round(destination_distance, 2),
+            "time_difference_minutes": round(time_difference / 60, 1),
+            "match_score": match_score
+        })
+
+    matches.sort(key = lambda trip: trip["match_score"], reverse = True)
+
+    return matches
+
+# PASSENGER SUBMITS MANUAL PAYMENT
+
+@router.post(
+    "/bookings/{booking_id}/payments/manual",
+    response_model = PaymentResponse,
+    status_code = status.HTTP_201_CREATED
+)
+
+def create_manual_payment(
+    booking_id: int,
+    payload: ManualPaymentCreateRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(
+        require_roles([UserRole.PASSENGER])
+    )
+):
+    
+    booking = (
+        db.query(Booking)
+        .filter(Booking.booking_id == booking_id)
+        .first()
+    )
+
+    if not booking:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "Booking not found."
+        )
+
+    if booking.passenger_id != current_user.user_id:
+        raise HTTPException(
+            status_code = status.HTTP_403_FORBIDDEN,
+            detail = "You are not authorised to pay for this booking."
+        )
+
+    if booking.status not in (BookingStatus.CONFIRMED, BookingStatus.COMPLETED):
+        raise HTTPException(
+            status_code = status.HTTP_400_BAD_REQUEST,
+            detail = "Only confirmed bookings can receive payment."
+        )
+
     existing_payment = (
         db.query(Payment)
         .filter(
             Payment.booking_id == booking_id,
-            Payment.status.in_([PaymentStatus.PENDING, PaymentStatus.RECORDED]),
+            Payment.status.in_([
+                PaymentStatus.PENDING,
+                PaymentStatus.RECORDED
+            ])
         )
         .first()
     )
+
     if existing_payment:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="A payment is already recorded for this booking.")
+        raise HTTPException(
+            status_code = status.HTTP_409_CONFLICT,
+            detail = "A pending or completed payment already exists."
+        )
+
+    # amount comes from the server, never from the client
+    payment_amount = (
+        booking.finalized_fare
+        if booking.finalized_fare is not None
+        else booking.estimated_fare
+    )
 
     payment = Payment(
-        booking_id=booking_id,
-        amount=booking.finalized_fare if booking.finalized_fare is not None else booking.estimated_fare,
-        method=payload.method,
-        status=PaymentStatus.RECORDED,
-        recorded_at=datetime.now(timezone.utc).replace(tzinfo=None),
+        booking_id = booking.booking_id,
+        amount = payment_amount,
+        method = payload.method,
+        status = PaymentStatus.PENDING
     )
+
     try:
         db.add(payment)
         db.commit()
         db.refresh(payment)
+
     except Exception:
         db.rollback()
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Unable to record payment. Please try again.",
+            status_code = status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail = "Unable to create payment record."
         )
+        
+    
     return payment
+
+# DRIVER CONFIRMS MANUAL PAYMENT
+
+@router.patch(
+    "/payments/{payment_id}/confirm",
+    response_model = PaymentResponse
+)
+
+def confirm_manual_payment(
+    payment_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(
+        require_roles([UserRole.DRIVER])
+    )
+):
+
+    payment = (
+        db.query(Payment)
+        .filter(Payment.payment_id == payment_id)
+        .first()
+    )
+
+    if not payment:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "Payment not found."
+        )
+
+    booking = (
+        db.query(Booking)
+        .filter(Booking.booking_id == payment.booking_id)
+        .first()
+    )
+
+    if not booking:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "Associated booking not found."
+        )
+
+    trip = (
+        db.query(Trip)
+        .filter(Trip.trip_id == booking.trip_id)
+        .first() 
+    )
+
+    if not trip or trip.driver_id != current_user.user_id:
+        raise HTTPException(
+            status_code = status.HTTP_403_FORBIDDEN,
+            detail = "You are not authorised to confirm this payment."
+        )
+
+    if payment.method not in MANUAL_PAYMENT_METHODS:
+        raise HTTPException(
+            status_code = status.HTTP_400_BAD_REQUEST,
+            detail = "Only manual payments can be confirmed by the driver."
+        )
+
+    if payment.status != PaymentStatus.PENDING:
+        raise HTTPException(
+            status_code = status.HTTP_400_BAD_REQUEST,
+            detail = "Only pending payments can be confirmed."
+        )
+
+    payment.status = PaymentStatus.RECORDED
+    payment.recorded_at = datetime.now(timezone.utc).replace(tzinfo = None)
+
+    try:
+        db.commit()
+        db.refresh(payment)
+
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code = status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail = "Unable to confirm payment."
+        )
+
+    return payment
+
+# PASSENGER VEIWS PAYMENT DETAILS
+
+@router.get(
+    "/bookings/{booking_id}/payment",
+    response_model = PaymentResponse
+)
+
+def view_booking_payment(
+    booking_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(
+        require_roles([UserRole.PASSENGER])
+    )
+):
+
+    booking = (
+        db.query(Booking)
+        .filter(Booking.booking_id == booking_id)
+        .first()
+    )
+
+    if not booking:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "Booking not found."
+        )
+
+    if booking.passenger_id != current_user.user_id:
+        raise HTTPException(
+            status_code = status.HTTP_403_FORBIDDEN,
+            detail = "You are not authorised to view this payment."
+        )
+
+    payment = (
+        db.query(Payment)
+        .filter(Payment.booking_id == booking_id)
+        .order_by(Payment.created_at.desc())
+        .first()
+    )
+
+    if not payment:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "No payment record found for this booking."
+        )
+
+    return payment
+
+# DRIVER VIEWS PAYMENT HISTORY
+
+@router.get(
+    "/payments/driver",
+    response_model = list[PaymentResponse]
+)
+
+def view_driver_payments(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(
+        require_roles([UserRole.DRIVER])
+    )
+):
+
+    payments = (
+        db.query(Payment)
+        .join(Booking, Payment.booking_id == Booking.booking_id)
+        .join(Trip, Booking.trip_id == Trip.trip_id)
+        .filter(Trip.driver_id == current_user.user_id)
+        .order_by(Payment.created_at.desc())
+        .all()
+    )
+
+    return payments

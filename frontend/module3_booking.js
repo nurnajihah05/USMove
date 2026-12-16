@@ -279,13 +279,19 @@ async function loadModule3PassengerBookings() {
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 ${bookings.map(booking => {
                     const canCancel = ["Pending", "Confirmed"].includes(booking.booking_status);
-                    const canPay = booking.booking_status === "Confirmed" && booking.payment_status === "Unpaid";
+                    const canPay = ["Confirmed", "Completed"].includes(booking.booking_status) && booking.payment_status === "Unpaid";
                     const actions = [
                         canCancel
                         ? `<button type="button" data-booking-action="cancel-passenger" data-booking-id="${booking.booking_id}" class="text-xs font-bold text-rose-700 underline">Cancel booking</button>`
                         : "",
                         canPay
-                            ? `<button type="button" data-booking-action="record-cash" data-booking-id="${booking.booking_id}" class="text-xs font-bold text-emerald-700 underline">Record cash payment</button>`
+                            ? `<select data-pay-method="${booking.booking_id}" class="rounded-lg border border-slate-300 px-2 py-1 text-xs">
+                                    <option>Cash</option>
+                                    <option>Bank Transfer</option>
+                                    <option>DuitNow QR</option>
+                                    <option>E-Wallet</option>
+                                </select>
+                                <button type="button" data-booking-action="pay" data-booking-id="${booking.booking_id}" class="text-xs font-bold text-emerald-700 underline">Pay</button>`
                             : "",
                             booking.booking_status === "Confirmed"
                                 ? `<button type="button" data-booking-action="show-map" data-trip-id="${Number(booking.trip_id)}" class="text-xs font-bold text-purple-700 underline">View route & driver</button>`
@@ -315,6 +321,14 @@ async function loadModule3DriverBookings() {
     }
 
     const trips = await module3TripsById(bookings);
+
+    const payments = await module3Request("/api/payments/driver");
+    const paymentByBooking = new Map();
+    payments.forEach(payment => {
+        if (!paymentByBooking.has(payment.booking_id))
+            paymentByBooking.set(payment.booking_id, payment);
+    });
+
     const tripsWithLocationControl = new Set();
     root.innerHTML = `
         <section class="bg-white border border-slate-200/80 rounded-2xl p-4 space-y-3">
@@ -340,6 +354,19 @@ async function loadModule3DriverBookings() {
                                 <button type="button" data-booking-action="cancel-driver" data-booking-id="${booking.booking_id}" data-trip-id="${Number(booking.trip_id)}" class="text-xs font-bold text-rose-700 underline">Cancel booking</button>
                             </div>`;
                     }
+
+                    const payment = paymentByBooking.get(booking.booking_id);
+                    if (payment) {
+                        const confirmButton = payment.status === "Pending"
+                            ? `<button type="button" data-booking-action="confirm-payment" data-payment-id="${payment.payment_id}" class="rounded-xl bg-emerald-700 px-3 py-2 text-xs font-bold text-white">Confirm payment received</button>`
+                            : "";
+                        actions += `
+                            <div class="flex flex-wrap items-center gap-3 pt-1">
+                                <span class="text-xs text-slate-600">Payment: ${module3Escape(payment.method)} · ${module3Money(payment.amount)} · ${module3Escape(payment.status)}</span>
+                                ${confirmButton}
+                            </div>`;
+                    }
+
                     return `
                         <div class="space-y-2">
                             <p class="text-xs font-semibold text-slate-600">Passenger #${booking.passenger_id}</p>
@@ -350,7 +377,7 @@ async function loadModule3DriverBookings() {
         </section>`;
 }
 
-async function handleModule3BookingAction(action, bookingId, tripId) {
+async function handleModule3BookingAction(action, bookingId, tripId, paymentId) {
     try {
         if (action === "show-map") {
             await module3OpenTripMap(Number(tripId));
@@ -363,14 +390,19 @@ async function handleModule3BookingAction(action, bookingId, tripId) {
                 showAlert("Location permission requested. Sharing starts when your current location is available.");
             }
             await loadModule3DriverBookings();
-        } else if (action === "record-cash") {
-            await module3Request(`/api/bookings/${bookingId}/payments`, {
+        } else if (action === "pay") {
+            const method = document.querySelector(`[data-pay-method="${bookingId}"]`).value;
+            await module3Request(`/api/bookings/${bookingId}/payments/manual`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ method: "Cash" }),
+                body: JSON.stringify({ method }),
             });
             await loadModule3PassengerBookings();
-            showAlert("Cash payment recorded.");
+            showAlert("Payment submitted. Waiting for the driver to confirm.");
+        } else if (action === "confirm-payment") {
+            await module3Request(`/api/payments/${paymentId}/confirm`, { method: "PATCH" });
+            await loadModule3DriverBookings();
+            showAlert("Payment confirmed.");
         } else if (action === "accept" || action === "reject") {
             await module3Request(`/api/bookings/${bookingId}/decision`, {
                 method: "PATCH",
@@ -433,7 +465,8 @@ window.initModule3Driver = async function () {
         if (button) handleModule3BookingAction(
             button.dataset.bookingAction,
             button.dataset.bookingId,
-            button.dataset.tripId
+            button.dataset.tripId,
+            button.dataset.paymentId
         );
     };
     root.innerHTML = `<section class="bg-white border border-slate-200/80 rounded-2xl p-4"><h4 class="text-sm font-extrabold text-slate-900">Booking Requests</h4><p class="text-xs text-slate-500 mt-2">Loading requests...</p></section>`;

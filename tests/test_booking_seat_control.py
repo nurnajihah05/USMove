@@ -103,7 +103,7 @@ class BookingSeatControlTests(unittest.TestCase):
             self.bookings[0].passenger,
         )
 
-        self.assertEqual(booking.estimated_fare, Decimal("5.00"))
+        self.assertEqual(booking.estimated_fare, Decimal("10.00"))
 
         decide_booking(
             booking.booking_id,
