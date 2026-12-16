@@ -23,7 +23,7 @@ class VerificationStatus(str, enum.Enum):
 class TripStatus(str, enum.Enum):
     ACTIVE = "Active"
     ONGOING = "Ongoing"
-    CANCELLED = "Canceled"
+    CANCELLED = "Cancelled"
     COMPLETED = "Completed"
 
 class BookingStatus(str, enum.Enum):
