@@ -645,3 +645,82 @@ def create_manual_payment(
         
     
     return payment
+
+# DRIVER CONFIRMS MANUAL PAYMENT
+
+@router.patch(
+    "/payments/{payment_id}/confirm",
+    response_model = PaymentResponse
+)
+
+def confirm_manual_payment(
+    payment_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(
+        require_roles([UserRole.DRIVER])
+    )
+):
+
+    payment = (
+        db.query(Payment)
+        .filter(Payment.payment_id == payment_id)
+        .first()
+    )
+
+    if not payment:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "Payment not found."
+        )
+
+    booking = (
+        db.query(Booking)
+        .filter(Booking.booking_id == payment.booking_id)
+        .first()
+    )
+
+    if not booking:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "Associated booking not found."
+        )
+
+    trip = (
+        db.query(Trip)
+        .filter(Trip.trip_id == booking.trip_id)
+        .first() 
+    )
+
+    if not trip or trip.driver_id != current_user.user_id:
+        raise HTTPException(
+            status_code = status.HTTP_403_FORBIDDEN,
+            detail = "You are not authorised to confirm this payment."
+        )
+
+    if payment.method not in ("Cash", "Bank Transfer"):
+        raise HTTPException(
+            status_code = status.HTTP_400_BAD_REQUEST,
+            detail = "Only manual payments can be confirmed by the driver."
+        )
+
+    if payment.status != PaymentStatus.PENDING:
+        raise HTTPException(
+            status_code = status.HTTP_400_BAD_REQUEST,
+            detail = "Only pending payments can be confirmed."
+        )
+
+    payment.status = PaymentStatus.RECORDED
+    payment.recorded_at = datetime.now(timezone.utc).replace(tzinfo = None)
+
+    try:
+        db.commit()
+        db.refresh(payment)
+
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code = status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail = "Unable to confirm payment."
+        )
+
+    return payment
