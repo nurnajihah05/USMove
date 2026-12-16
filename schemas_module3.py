@@ -104,6 +104,6 @@ class ManualPaymentCreateRequest(BaseModel):
     method: Literal[
         "Cash",
         "Bank Transfer",
-        "DuitNowQR",
+        "DuitNow QR",
         "E-Wallet"
     ]
