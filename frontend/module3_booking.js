@@ -289,7 +289,10 @@ async function loadModule3PassengerBookings() {
 
     root.innerHTML = `
         <section class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm space-y-4">
-            <h3 class="font-extrabold text-slate-900">My Booking Requests</h3>
+            <div class="flex items-center justify-between">
+                <h3 class="font-extrabold text-slate-900">My Booking Requests</h3>
+                <button type="button" data-booking-action="refresh-passenger" class="rounded-xl border border-purple-200 bg-purple-50 px-3 py-1.5 text-xs font-bold text-purple-700 hover:bg-purple-100"">Refresh</button>
+            </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 ${bookings.map(booking => {
                     const canCancel = ["Pending", "Confirmed"].includes(booking.booking_status);
@@ -353,7 +356,10 @@ async function loadModule3DriverBookings() {
     const tripsWithLocationControl = new Set();
     root.innerHTML = `
         <section class="bg-white border border-slate-200/80 rounded-2xl p-4 space-y-3">
-            <h4 class="text-sm font-extrabold text-slate-900">Booking Requests</h4>
+            <div class="flex items-center justify-between">
+                <h4 class="text-sm font-extrabold text-slate-900">Booking Requests</h4>
+                <button type="button" data-booking-action="refresh-driver" class="rounded-xl border border-purple-200 bg-purple-50 px-3 py-1.5 text-xs font-bold text-purple-700 hover:bg-purple-100">Refresh</button>
+            </div>
             <div class="space-y-2">
                 ${bookings.map(booking => {
                     let actions = "";
@@ -427,6 +433,13 @@ async function handleModule3BookingAction(action, bookingId, tripId, paymentId) 
             await module3Request(`/api/payments/${paymentId}/confirm`, { method: "PATCH" });
             await loadModule3DriverBookings();
             showAlert("Payment confirmed.");
+        } else if (action === "refresh-passenger") {
+            await loadModule3PassengerBookings();
+            showAlert("Refreshed.");
+        } else if (action === "refresh-driver") {
+            await loadModule3DriverBookings();
+            await loadModule2DriverTrips();
+            showAlert("Refreshed.");
         } else if (action === "accept" || action === "reject") {
             await module3Request(`/api/bookings/${bookingId}/decision`, {
                 method: "PATCH",
