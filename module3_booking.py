@@ -32,7 +32,7 @@ from booking_rules import estimate_booking_fare
 from security import get_current_user, require_roles
 
 # PAYMENT METHODS DRIVER CAN CONFIRM BY HAND
-MANUAL_PAYMENT_METHODS = ("Cash", "Bank Transfer", "DuitNow","E-Wallet")
+MANUAL_PAYMENT_METHODS = ("Cash", "Bank Transfer", "DuitNow QR","E-Wallet")
 
 # BOOKING & MATCHMAKING
 
