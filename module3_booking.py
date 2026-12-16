@@ -28,6 +28,7 @@ from schemas_module3 import (
     TripMatchResponse,
     ManualPaymentCreateRequest
 )
+from booking_rules import estimate_booking_fare
 from security import get_current_user, require_roles
 
 # BOOKING & MATCHMAKING
@@ -92,10 +93,8 @@ def create_booking(
             detail = "Insufficient available seats for this request."
         )
 
-    # Calculate estimated fare based on equal seat sharing
-    estimated_fare = (
-        Decimal(str(trip.total_fare)) / Decimal(str(trip.total_seats)) * Decimal(payload.seats_booked)
-    ).quantize(Decimal("0.01"), rounding = ROUND_HALF_UP)
+    # Estimated fare if this booking joins the confirmed passengers
+    estimated_fare = estimate_booking_fare(trip, payload.seats_booked)
 
     booking = Booking(
         trip_id = trip.trip_id,
@@ -356,6 +355,12 @@ def cancel_booking(
         raise HTTPException(
             status_code = status.HTTP_400_BAD_REQUEST,
             detail = "This booking cannot be cancelled."
+        )
+
+    if trip.status != TripStatus.ACTIVE:
+        raise HTTPException(
+            status_code = status.HTTP_400_BAD_REQUEST,
+            detail = "Bookings cannot be cancelled once the trip has started."
         )
 
     was_confirmed = booking.status == BookingStatus.CONFIRMED
