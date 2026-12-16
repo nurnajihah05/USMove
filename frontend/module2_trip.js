@@ -206,23 +206,76 @@ async function publishModule2Trip() {
 async function loadModule2DriverTrips() {
     const trips = await module2Request("/api/trips/my");
     const root = document.getElementById("m2DriverTrips");
+
     if (!trips.length) {
         root.innerHTML = `<p class="text-xs text-slate-500">No published trips.</p>`;
         return;
     }
+
     root.innerHTML = trips.map(trip => `
         <div class="border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
             <div>
                 <p class="text-xs font-bold">${module2Escape(trip.origin)} → ${module2Escape(trip.destination)}</p>
                 <p class="text-[11px] text-slate-500">${module2Escape(new Date(trip.departure_datetime).toLocaleString())} • ${module2Escape(trip.status)} • ${trip.available_seats}/${trip.total_seats} seats available</p>
             </div>
-            ${trip.status === "Active" ? `
-                <button type="button" data-cancel-trip-id="${Number(trip.trip_id)}" class="text-xs text-rose-700 font-bold underline">Cancel trip</button>` : ""}
+            <div class = "flex gap-3">
+                ${trip.status === "Active" ? `
+                    <button type="button" data-start-trip-id="${Number(trip.trip_id)}" class="text-xs text-emerald-700 font-bold underline">Start trip</button>` : ""}
+                ${trip.status === "Ongoing" ? `
+                    <button type="button" data-complete-trip-id="${Number(trip.trip_id)}" class="text-xs text-emerald-700 font-bold underline">Complete trip</button>` : ""}
+                ${["Active", "Ongoing"].includes(trip.status) ? `
+                    <button type="button" data-cancel-trip-id="${Number(trip.trip_id)}" class="text-xs text-rose-700 font-bold underline">Cancel trip</button>` : ""}
+            </div>
         </div>`).join("");
+
     root.onclick = event => {
-        const button = event.target.closest("[data-cancel-trip-id]");
-        if (button) cancelModule2Trip(Number(button.dataset.cancelTripId));
+        const cancelButton = event.target.closest("[data-cancel-trip-id]");
+        if (cancelButton) {
+            cancelModule2Trip(Number(cancelButton.dataset.cancelTripId));
+            return;
+        }
+
+        const startButton = event.target.closest("[data-start-trip-id]");
+        if (startButton) {
+            changeModule2TripStatus(
+                Number(startButton.dataset.startTripId),
+                "Ongoing",
+                "Trip started. Passenger fares are now final."
+            );
+            return;
+        }
+
+        const completeButton = event.target.closest("[data-complete-trip-id]");
+        if (completeButton) {
+            changeModule2TripStatus(
+                Number(completeButton.dataset.completeTripId),
+                "Completed",
+                "Trip completed."
+            );
+        }
     };
+}
+
+async function changeModule2TripStatus(tripId, status, message) {
+
+    try {
+        await module2Request(`/api/trips/${tripId}/status`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status }),
+        });
+
+        if(status === "Completed") {
+            window.stopModule3LocationSharingForTrip?.(tripId);
+        }
+
+        showAlert(message);
+        await loadModule2DriverTrips();
+        await window.initModule3Driver?.();
+    
+    } catch (error) {
+        showAlert(error.message, true);
+    }
 }
 
 async function cancelModule2Trip(tripId) {
@@ -230,7 +283,7 @@ async function cancelModule2Trip(tripId) {
         await module2Request(`/api/trips/${tripId}/status`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ status: "Canceled" }),
+            body: JSON.stringify({ status: "Cancelled" }),
         });
         window.stopModule3LocationSharingForTrip?.(tripId);
         showAlert("Trip cancelled.");

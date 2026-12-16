@@ -260,7 +260,7 @@ function module3BookingCard(booking, trip, actions) {
                 <span class="text-xs font-bold text-purple-800">${module3Escape(booking.status)}</span>
             </div>
             ${departure ? `<p class="text-xs text-slate-500">${module3Escape(departure)}</p>` : ""}
-            <p class="text-xs text-slate-600">${booking.seats_booked} seat${booking.seats_booked === 1 ? "" : "s"} · ${module3Money(booking.estimated_fare)}</p>
+            <p class="text-xs text-slate-600">${booking.seats_booked} seat${booking.seats_booked === 1 ? "" : "s"} · ${module3Money(booking.finalized_fare ?? booking.estimated_fare)}</p>
             ${actions}
         </article>`;
 }
@@ -273,16 +273,21 @@ async function loadModule3PassengerBookings() {
         return;
     }
 
+    const trips = await module3TripsById(bookings);
+
     root.innerHTML = `
         <section class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm space-y-4">
             <h3 class="font-extrabold text-slate-900">My Booking Requests</h3>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 ${bookings.map(booking => {
                     const canCancel = ["Pending", "Confirmed"].includes(booking.booking_status);
+                    const tripIsActive = trips.get(booking.trip_id)?.status === "Active";
                     const canPay = ["Confirmed", "Completed"].includes(booking.booking_status) && booking.payment_status === "Unpaid";
                     const actions = [
                         canCancel
-                        ? `<button type="button" data-booking-action="cancel-passenger" data-booking-id="${booking.booking_id}" class="text-xs font-bold text-rose-700 underline">Cancel booking</button>`
+                        ? (tripIsActive
+                            ? `<button type="button" data-booking-action="cancel-passenger" data-booking-id="${booking.booking_id}" class="text-xs font-bold text-rose-700 underline">Cancel booking</button>`
+                            : `<button type="button" disabled title="Bookings cannot be cancelled once the trip has started" class="text-xs font-bold text-slate-400 underline cursor-not-allowed">Cancel booking</button>`)
                         : "",
                         canPay
                             ? `<select data-pay-method="${booking.booking_id}" class="rounded-lg border border-slate-300 px-2 py-1 text-xs">
@@ -348,10 +353,13 @@ async function loadModule3DriverBookings() {
                             ? ""
                             : `<button type="button" data-booking-action="toggle-location" data-trip-id="${Number(booking.trip_id)}" data-location-sharing="${sharing ? "yes" : "no"}" class="text-xs font-bold text-blue-700 underline">${sharing ? "Stop sharing location" : "Share live location"}</button>`;
                         tripsWithLocationControl.add(booking.trip_id);
+                        const canCancelBooking = trips.get(booking.trip_id)?.status === "Active";
                         actions = `
                             <div class="flex flex-wrap gap-3">
                                 ${shareControl}
-                                <button type="button" data-booking-action="cancel-driver" data-booking-id="${booking.booking_id}" data-trip-id="${Number(booking.trip_id)}" class="text-xs font-bold text-rose-700 underline">Cancel booking</button>
+                                ${canCancelBooking
+                                    ? `<button type="button" data-booking-action="cancel-driver" data-booking-id="${booking.booking_id}" data-trip-id="${Number(booking.trip_id)}" class="text-xs font-bold text-rose-700 underline">Cancel booking</button>`
+                                    : `<button type="button" disabled title="Bookings cannot be cancelled once the trip has started" class="text-xs font-bold text-slate-400 underline cursor-not-allowed">Cancel booking</button>`}
                             </div>`;
                     }
 
