@@ -724,3 +724,76 @@ def confirm_manual_payment(
         )
 
     return payment
+
+# PASSENGER VEIWS PAYMENT DETAILS
+
+@router.get(
+    "/bookings/{booking_id}/payment",
+    response_model = PaymentResponse
+)
+
+def view_booking_payment(
+    booking_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(
+        require_roles([UserRole.PASSENGER])
+    )
+):
+
+    booking = (
+        db.query(Booking)
+        .filter(Booking.booking_id == booking_id)
+        .first()
+    )
+
+    if not booking:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "Booking not found."
+        )
+
+    if booking.passenger_id != current_user.user_id:
+        raise HTTPException(
+            status_code = status.HTTP_403_FORBIDDEN,
+            detail = "You are not authorised to view this payment."
+        )
+
+    payment = (
+        db.query(Payment)
+        .filter(Payment.booking_id == booking_id)
+        .order_by(Payment.created_at.desc())
+        .first()
+    )
+
+    if not payment:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "No payment record found for this booking."
+        )
+
+    return payment
+
+# DRIVER VIEWS PAYMENT HISTORY
+
+@router.get(
+    "/payments/driver",
+    response_model = list[PaymentResponse]
+)
+
+def view_driver_payments(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(
+        require_roles([UserRole.DRIVER])
+    )
+):
+
+    payments = (
+        db.query(Payment)
+        .join(Booking, Payment.booking_id == Booking.booking_id)
+        .join(Trip, Booking.trip_id == Trip.trip_id)
+        .filter(Trip.driver_id == current_user.user_id)
+        .order_by(Payment.created_at.desc())
+        .all()
+    )
+
+    return payments
