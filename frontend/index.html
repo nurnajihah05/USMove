@@ -426,17 +426,40 @@
     let authToken = localStorage.getItem("usmove_token") || "";
     let pendingVerifyEmail = "";
 
+    let alertTimer = null;
+    let alertHideTimer = null;
+
     function showAlert(message, isError = false) {
         const box = document.getElementById("alertBox");
+        if (box.parentElement !== document.body) document.body.appendChild(box);
+
+        clearTimeout(alertTimer);
+        clearTimeout(alertHideTimer);
+
         box.textContent = message;
-        box.className = `mt-5 p-3.5 rounded-2xl text-xs sm:text-sm font-semibold shadow-sm ${
+        box.setAttribute("role", "alert");
+        box.style.transitionDuration = "200ms";
+        box.className = `fixed top-[calc(5.5rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[100] w-[calc(100%-2rem)] max-w-md p-3.5 rounded-2xl text-xs sm:text-sm font-semibold text-center shadow-lg transition-opacity ease-out opacity-0 ${
             isError ? "bg-rose-50 text-rose-700 border border-rose-200" : "bg-emerald-50 text-emerald-800 border border-emerald-200"
         }`;
-        box.classList.remove("hidden");
+        
+        void box.offsetWidth;
+        box.classList.remove("opacity-0");
+        box.classList.add("opacity-100");
+
+        alertTimer = setTimeout(clearAlert, isError ? 6000 : 4000);
     }
 
     function clearAlert() {
-        document.getElementById("alertBox").classList.add("hidden");
+        clearTimeout(alertTimer);
+        clearTimeout(alertHideTimer);
+        const box = document.getElementById("alertBox");
+        if (box.classList.contains("hidden")) return;
+
+        box.style.transitionDuration = "1000ms";
+        box.classList.remove("opacity-100");
+        box.classList.add("opacity-0");
+        alertHideTimer = setTimeout(() => box.classList.add("hidden"), 1000);
     }
 
     function resetDashboardState() {
