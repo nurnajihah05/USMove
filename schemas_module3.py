@@ -58,3 +58,43 @@ class PaymentResponse(BaseModel):
     status: PaymentStatus
     recorded_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
+
+# SMART TRIP MATCHMAKING REQUEST
+class TripMatchRequest(BaseModel):
+    pickup_lat: float = Field(..., ge = -90, le = 90)
+    pickup_lng: float = Field(..., ge = -180, le = 180)
+
+    destination_lat: float = Field(..., ge = -90, le = 90)
+    destination_lng: float = Field(..., ge = -180, le = 180)
+
+    preferred_departure_datetime: datetime
+
+    seats_needed: int = Field(..., ge = 1, le = 7)
+
+    pickup_radius_km: float = Field(default = 2.0, gt = 0, le = 50)
+    destination_radius_km: float = Field(default = 3.0, gt = 0, le = 50)
+    departure_window_hours: float = Field(default = 2.0, gt = 0, le = 24)
+
+# SMART TRIP MATCHMAKING RESPONSE
+class TripMatchResponse(BaseModel):
+    model_config = ConfigDict(from_attributes = True)
+
+    trip_id: int
+    driver_id: int
+
+    origin: str
+    destination: str
+
+    departure_datetime: datetime
+
+    total_seats: int
+    available_seats: int
+    
+    total_fare: Decimal
+    estimated_fare_per_seat: Decimal
+
+    pickup_distance_km: float
+    destination_distance_km: float
+
+    time_difference_minutes: float
+    match_score: float
