@@ -30,6 +30,7 @@ from booking_rules import (
     reject_pending_bookings,
 )
 from security import get_current_user, require_roles
+from campus_routes import campus_location_names, route_distance_km
 
 
 router = APIRouter(prefix="/api/trips", tags=["Module 2: Trip Management & Search"])
@@ -62,6 +63,10 @@ LOCATION_COORDINATES = {
     "Queensbay": (5.3340, 100.3067),
 }
 
+# Use the places from campus_routes.csv when it has routes (keeps the list above otherwise)
+if campus_location_names():
+    SUPPORTED_LOCATIONS = campus_location_names()
+
 EARTH_RADIUS_KM = 6371.0
 
 
@@ -73,6 +78,23 @@ def haversine_km(origin: str, destination: str) -> float:
     lat1, lng1, lat2, lng2 = map(radians, (lat1, lng1, lat2, lng2))
     a = sin((lat2 - lat1) / 2) ** 2 + cos(lat1) * cos(lat2) * sin((lng2 - lng1) / 2) ** 2
     return 2 * EARTH_RADIUS_KM * asin(sqrt(a))
+
+
+def location_distance_km(origin: str, destination: str) -> float:
+    # DB01 measured route first (campus_routes.csv), straight-line estimate otherwise
+    if origin == destination:
+        return 0.0
+    measured = route_distance_km(origin, destination)
+    if measured is not None:
+        return measured
+    if origin in LOCATION_COORDINATES and destination in LOCATION_COORDINATES:
+        return haversine_km(origin, destination)
+    return 999.0  # no route and no coordinates: treat as far away
+
+
+missing_coordinates = [name for name in SUPPORTED_LOCATIONS if name not in LOCATION_COORDINATES]
+if missing_coordinates:
+    print(f"{len(missing_coordinates)} places have no coordinates in LOCATION_COORDINATES (map and nearby search will skip them).")
 
 
 def fare_per_passenger(trip: Trip) -> Decimal:
@@ -113,9 +135,9 @@ def get_locations():
 
 @router.post("", response_model=TripResponse, status_code=status.HTTP_201_CREATED)
 def create_trip(
-    payload: TripCreateRequest,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles([UserRole.DRIVER])),
+        payload: TripCreateRequest,
+        db: Session = Depends(get_db),
+        current_user: User = Depends(require_roles([UserRole.DRIVER])),
 ):
     if payload.origin not in SUPPORTED_LOCATIONS or payload.destination not in SUPPORTED_LOCATIONS:
         raise HTTPException(status_code=400, detail="Origin and destination must be supported USM locations.")
@@ -128,8 +150,8 @@ def create_trip(
     if payload.available_seats > current_user.vehicle.max_seats:
         raise HTTPException(status_code=400, detail="Available seats cannot exceed your vehicle capacity.")
 
-    origin_coordinates = LOCATION_COORDINATES[payload.origin]
-    destination_coordinates = LOCATION_COORDINATES[payload.destination]
+    origin_coordinates = LOCATION_COORDINATES.get(payload.origin, (None, None))
+    destination_coordinates = LOCATION_COORDINATES.get(payload.destination, (None, None))
     trip = Trip(
         driver_id=current_user.user_id,
         origin=payload.origin,
@@ -152,18 +174,18 @@ def create_trip(
 
 @router.get("", response_model=list[TripResponse])
 def search_trips(
-    pickup: str | None = Query(None),
-    destination: str | None = Query(None),
-    date: str | None = Query(None),
-    preferred_time: str | None = Query(None),
-    seats_needed: int = Query(1, ge=1, le=7),
-    db: Session = Depends(get_db),
+        pickup: str | None = Query(None),
+        destination: str | None = Query(None),
+        date: str | None = Query(None),
+        preferred_time: str | None = Query(None),
+        seats_needed: int = Query(1, ge=1, le=7),
+        db: Session = Depends(get_db),
 ):
     query = db.query(Trip).filter(
         Trip.status == TripStatus.ACTIVE,
         Trip.available_seats >= seats_needed,
         Trip.departure_datetime >= datetime.now(),
-    )
+        )
     if pickup:
         query = query.filter(Trip.origin == pickup)
     if destination:
@@ -177,7 +199,7 @@ def search_trips(
         query = query.filter(
             Trip.departure_datetime >= datetime.combine(selected_date, datetime.min.time()),
             Trip.departure_datetime < datetime.combine(selected_date, datetime.min.time()) + timedelta(days=1),
-        )
+            )
     if preferred_time:
         if not selected_date:
             raise HTTPException(
@@ -194,7 +216,7 @@ def search_trips(
         query = query.filter(
             Trip.departure_datetime >= lower,
             Trip.departure_datetime <= upper,
-        )
+            )
 
     trips = query.order_by(Trip.departure_datetime.asc()).all()
     return [trip_response(trip) for trip in trips]
@@ -202,11 +224,11 @@ def search_trips(
 
 @router.get("/recommendations", response_model=list[TripResponse])
 def recommend_trips(
-    pickup: str = Query(...),
-    destination: str = Query(...),
-    departure_datetime: datetime = Query(...),
-    seats_needed: int = Query(1, ge=1, le=7),
-    db: Session = Depends(get_db),
+        pickup: str = Query(...),
+        destination: str = Query(...),
+        departure_datetime: datetime = Query(...),
+        seats_needed: int = Query(1, ge=1, le=7),
+        db: Session = Depends(get_db),
 ):
     if pickup not in SUPPORTED_LOCATIONS or destination not in SUPPORTED_LOCATIONS:
         raise HTTPException(status_code=400, detail="Pickup and destination must be supported USM locations.")
@@ -215,11 +237,11 @@ def recommend_trips(
         Trip.status == TripStatus.ACTIVE,
         Trip.available_seats >= seats_needed,
         Trip.departure_datetime >= datetime.now(),
-    ).all()
+        ).all()
     ranked = []
     for trip in trips:
-        pickup_distance = haversine_km(pickup, trip.origin)
-        destination_distance = haversine_km(destination, trip.destination)
+        pickup_distance = location_distance_km(pickup, trip.origin)
+        destination_distance = location_distance_km(destination, trip.destination)
         time_difference = abs((trip.departure_datetime - departure_datetime).total_seconds()) / 3600
 
         pickup_score = max(0.0, 1 - pickup_distance / 15)
@@ -234,8 +256,8 @@ def recommend_trips(
 
 @router.get("/my", response_model=list[TripResponse])
 def my_trips(
-    db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles([UserRole.DRIVER])),
+        db: Session = Depends(get_db),
+        current_user: User = Depends(require_roles([UserRole.DRIVER])),
 ):
     trips = db.query(Trip).filter(Trip.driver_id == current_user.user_id).order_by(Trip.departure_datetime.desc()).all()
     return [trip_response(trip) for trip in trips]
@@ -251,10 +273,10 @@ def get_trip(trip_id: int, db: Session = Depends(get_db)):
 
 @router.post("/{trip_id}/location", response_model=DriverLocationResponse)
 def update_driver_location(
-    trip_id: int,
-    payload: DriverLocationUpdateRequest,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles([UserRole.DRIVER])),
+        trip_id: int,
+        payload: DriverLocationUpdateRequest,
+        db: Session = Depends(get_db),
+        current_user: User = Depends(require_roles([UserRole.DRIVER])),
 ):
     trip = db.query(Trip).filter(Trip.trip_id == trip_id).first()
     if not trip:
@@ -268,7 +290,7 @@ def update_driver_location(
         .filter(
             Booking.trip_id == trip_id,
             Booking.status == BookingStatus.CONFIRMED,
-        )
+            )
         .first()
     )
     if not has_confirmed_booking:
@@ -300,9 +322,9 @@ def update_driver_location(
 
 @router.get("/{trip_id}/location", response_model=DriverLocationResponse)
 def get_driver_location(
-    trip_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+        trip_id: int,
+        db: Session = Depends(get_db),
+        current_user: User = Depends(get_current_user),
 ):
     trip = db.query(Trip).filter(Trip.trip_id == trip_id).first()
     if not trip:
@@ -315,7 +337,7 @@ def get_driver_location(
             Booking.trip_id == trip_id,
             Booking.passenger_id == current_user.user_id,
             Booking.status == BookingStatus.CONFIRMED,
-        )
+            )
         .first()
     )
     if not is_trip_driver and not has_confirmed_booking:
@@ -336,9 +358,9 @@ def get_driver_location(
 
 @router.delete("/{trip_id}/location")
 def stop_driver_location_sharing(
-    trip_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles([UserRole.DRIVER])),
+        trip_id: int,
+        db: Session = Depends(get_db),
+        current_user: User = Depends(require_roles([UserRole.DRIVER])),
 ):
     trip = db.query(Trip).filter(Trip.trip_id == trip_id).first()
     if not trip:
@@ -355,10 +377,10 @@ def stop_driver_location_sharing(
 
 @router.patch("/{trip_id}/status", response_model=TripResponse)
 def update_trip_status(
-    trip_id: int,
-    payload: TripStatusRequest,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles([UserRole.DRIVER])),
+        trip_id: int,
+        payload: TripStatusRequest,
+        db: Session = Depends(get_db),
+        current_user: User = Depends(require_roles([UserRole.DRIVER])),
 ):
     trip = db.query(Trip).filter(Trip.trip_id == trip_id).first()
     if not trip:

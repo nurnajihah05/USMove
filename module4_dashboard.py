@@ -29,6 +29,7 @@ from schemas_dashboard import (
     TrendPoint,
 )
 from security import get_current_user, require_roles
+from campus_routes import DEFAULT_CAMPUS_ROUTES  # DB01 route list lives in campus_routes.py
 
 router = APIRouter(prefix="/api/dashboard", tags=["Module 4: Dashboard"])
 
@@ -37,10 +38,6 @@ COUNTED_BOOKING_STATUSES = (BookingStatus.CONFIRMED, BookingStatus.COMPLETED)
 UPCOMING_BOOKING_STATUSES = (BookingStatus.PENDING, BookingStatus.CONFIRMED)
 UPCOMING_TRIP_STATUSES = (TripStatus.ACTIVE, TripStatus.ONGOING)
 
-# DB01 campus route table. Fill with measured distances as (origin, destination, km).
-DEFAULT_CAMPUS_ROUTES: list[tuple[str, str, float]] = [
-    # ("Example Origin", "Example Destination", 3.2),
-]
 
 
 # ==============================================================================

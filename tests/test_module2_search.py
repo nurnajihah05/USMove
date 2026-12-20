@@ -17,8 +17,11 @@ from models import (
     Vehicle,
     VerificationStatus,
 )
-from module2_trip import create_trip, fare_per_passenger, recommend_trips, search_trips
+from module2_trip import SUPPORTED_LOCATIONS, create_trip, fare_per_passenger, recommend_trips, search_trips
 from schemas_module2 import TripCreateRequest
+
+# Use places the app currently allows (from campus_routes.csv), so tests pass with any route list
+PLACE_A, PLACE_B, PLACE_C = SUPPORTED_LOCATIONS[:3]
 
 
 class Module2SearchTests(unittest.TestCase):
@@ -42,8 +45,8 @@ class Module2SearchTests(unittest.TestCase):
         )
         self.trip = Trip(
             driver=driver,
-            origin="USM Library",
-            destination="Sungai Dua",
+            origin=PLACE_A,
+            destination=PLACE_B,
             departure_datetime=datetime.now().replace(second=0, microsecond=0) + timedelta(days=2),
             total_seats=4,
             available_seats=4,
@@ -78,8 +81,8 @@ class Module2SearchTests(unittest.TestCase):
         self.db.add(driver)
         self.db.commit()
         payload = TripCreateRequest(
-            origin="USM Main Gate",
-            destination="USM Library",
+            origin=PLACE_C,
+            destination=PLACE_A,
             departure_datetime=datetime.now() + timedelta(days=1),
             available_seats=3,
             total_fare=Decimal("12.00"),
@@ -97,8 +100,8 @@ class Module2SearchTests(unittest.TestCase):
         time = self.trip.departure_datetime.strftime("%H:%M")
 
         trips = search_trips(
-            pickup="USM Library",
-            destination="Sungai Dua",
+            pickup=PLACE_A,
+            destination=PLACE_B,
             date=date,
             preferred_time=time,
             seats_needed=1,
@@ -122,8 +125,8 @@ class Module2SearchTests(unittest.TestCase):
 
     def test_recommendations_rank_exact_route_first(self):
         trips = recommend_trips(
-            pickup="USM Library",
-            destination="Sungai Dua",
+            pickup=PLACE_A,
+            destination=PLACE_B,
             departure_datetime=self.trip.departure_datetime,
             seats_needed=1,
             db=self.db,
