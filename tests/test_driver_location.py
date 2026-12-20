@@ -147,6 +147,16 @@ class DriverLocationTests(unittest.TestCase):
             .first()
         )
 
+    def test_trip_cancellation_accepts_legacy_american_spelling(self):
+        result = update_trip_status(
+            self.trip.trip_id,
+            TripStatusRequest.model_validate({"status": "Canceled"}),
+            self.db,
+            self.driver,
+        )
+
+        self.assertEqual(result.status, TripStatus.CANCELLED)
+
     def test_stale_location_is_not_returned(self):
         location = update_driver_location(self.trip.trip_id, self.payload, self.db, self.driver)
         location.updated_at = datetime.utcnow() - timedelta(seconds=91)

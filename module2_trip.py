@@ -1,6 +1,11 @@
+import json
+import os
 from datetime import datetime, timedelta
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal
 from math import asin, cos, radians, sin, sqrt
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
@@ -26,6 +31,7 @@ from schemas_module2 import (
 from booking_rules import (
     cancel_trip_bookings,
     complete_trip_bookings,
+    estimate_booking_fare,
     finalize_trip_fares,
     reject_pending_bookings,
 )
@@ -76,9 +82,7 @@ def haversine_km(origin: str, destination: str) -> float:
 
 
 def fare_per_passenger(trip: Trip) -> Decimal:
-    return (Decimal(str(trip.total_fare)) / Decimal(trip.total_seats)).quantize(
-        Decimal("0.01"), rounding=ROUND_HALF_UP
-    )
+    return estimate_booking_fare(trip, 1)
 
 
 def trip_response(trip: Trip, match_score: float | None = None) -> TripResponse:
@@ -111,14 +115,100 @@ def get_locations():
     return {"locations": SUPPORTED_LOCATIONS}
 
 
+@router.get("/geocode")
+def geocode_trip_location(
+    latitude: float | None = Query(None, ge=-90, le=90),
+    longitude: float | None = Query(None, ge=-180, le=180),
+    address: str | None = Query(None, min_length=2, max_length=255),
+    _current_user: User = Depends(require_roles([UserRole.DRIVER])),
+):
+    has_coordinates = latitude is not None or longitude is not None
+    if (latitude is None) != (longitude is None) or has_coordinates == (address is not None):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Provide either an address or both latitude and longitude.",
+        )
+
+    api_key = os.getenv("GOOGLE_GEOCODING_API_KEY") or os.getenv("GOOGLE_MAPS_API_KEY")
+    if not api_key:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Google Geocoding is not configured.",
+        )
+
+    query = {}
+    if address is not None:
+        query["address.addressLines"] = address
+        query["regionCode"] = "MY"
+        endpoint = "https://geocode.googleapis.com/v4/geocode/address"
+    else:
+        endpoint = f"https://geocode.googleapis.com/v4/geocode/location/{latitude},{longitude}"
+
+    try:
+        request = Request(
+            f"{endpoint}?{urlencode(query)}",
+            headers={"X-Goog-Api-Key": api_key},
+        )
+        with urlopen(request, timeout=10) as response:
+            data = json.loads(response.read())
+    except HTTPError as error:
+        try:
+            error_data = json.loads(error.read())
+            detail = error_data.get("error", {}).get("message", "Google Geocoding rejected the request.")
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            detail = "Google Geocoding rejected the request."
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Google Geocoding error: {detail}",
+        ) from error
+    except URLError as error:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Could not connect to Google Geocoding.",
+        ) from error
+    except (json.JSONDecodeError, UnicodeDecodeError) as error:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Google Geocoding returned an invalid response.",
+        ) from error
+
+    results = data.get("results", [])
+    if not results:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No named location was found. Try selecting a nearby map place or searching by address.",
+        )
+
+    result = results[0]
+    location = result.get("location", {})
+    label = result.get("formattedAddress")
+    if not label or location.get("latitude") is None or location.get("longitude") is None:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Google Geocoding did not return a named location.",
+        )
+    return {
+        "label": label,
+        "latitude": location["latitude"],
+        "longitude": location["longitude"],
+    }
+
+
 @router.post("", response_model=TripResponse, status_code=status.HTTP_201_CREATED)
 def create_trip(
     payload: TripCreateRequest,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles([UserRole.DRIVER])),
 ):
-    if payload.origin not in SUPPORTED_LOCATIONS or payload.destination not in SUPPORTED_LOCATIONS:
-        raise HTTPException(status_code=400, detail="Origin and destination must be supported USM locations.")
+    has_coordinates = payload.origin_lat is not None
+    if not has_coordinates and (
+        payload.origin not in SUPPORTED_LOCATIONS
+        or payload.destination not in SUPPORTED_LOCATIONS
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Select both trip locations on the map.",
+        )
     if payload.departure_datetime <= datetime.now():
         raise HTTPException(status_code=400, detail="Departure date and time must be in the future.")
     if not current_user.vehicle:
@@ -128,8 +218,16 @@ def create_trip(
     if payload.available_seats > current_user.vehicle.max_seats:
         raise HTTPException(status_code=400, detail="Available seats cannot exceed your vehicle capacity.")
 
-    origin_coordinates = LOCATION_COORDINATES[payload.origin]
-    destination_coordinates = LOCATION_COORDINATES[payload.destination]
+    origin_coordinates = (
+        (payload.origin_lat, payload.origin_lng)
+        if has_coordinates
+        else LOCATION_COORDINATES[payload.origin]
+    )
+    destination_coordinates = (
+        (payload.destination_lat, payload.destination_lng)
+        if has_coordinates
+        else LOCATION_COORDINATES[payload.destination]
+    )
     trip = Trip(
         driver_id=current_user.user_id,
         origin=payload.origin,

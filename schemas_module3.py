@@ -31,6 +31,8 @@ class BookingResponse(BaseModel):
     booking_id: int
     trip_id: int
     passenger_id: int
+    passenger_name: str
+    driver_name: str
     seats_booked: int
     estimated_fare: Decimal
     finalized_fare: Optional[Decimal] = None

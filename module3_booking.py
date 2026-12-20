@@ -1,4 +1,3 @@
-from decimal import Decimal, ROUND_HALF_UP
 from datetime import datetime, timezone
 from math import radians, sin, cos, asin, sqrt
 
@@ -480,9 +479,7 @@ def find_matching_trips(
         if destination_distance > payload.destination_radius_km:
             continue
 
-        fare_per_seat = (
-            Decimal(str(trip.total_fare)) / Decimal(str(trip.total_seats))
-        ).quantize(Decimal("0.01"), rounding = ROUND_HALF_UP)
+        fare_per_seat = estimate_booking_fare(trip, 1)
 
         # weighted score (0-100): pickup 35%, destination 35%, time 30%
         pickup_score = 1 - pickup_distance / payload.pickup_radius_km

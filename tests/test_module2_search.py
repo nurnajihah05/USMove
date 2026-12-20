@@ -1,14 +1,19 @@
 import unittest
 from datetime import datetime, timedelta
 from decimal import Decimal
+from io import BytesIO
+from unittest.mock import patch
 
 from fastapi import HTTPException
+from pydantic import ValidationError
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from database import Base
 from models import (
+    Booking,
+    BookingStatus,
     DriverDocument,
     Trip,
     TripStatus,
@@ -17,7 +22,13 @@ from models import (
     Vehicle,
     VerificationStatus,
 )
-from module2_trip import create_trip, fare_per_passenger, recommend_trips, search_trips
+from module2_trip import (
+    create_trip,
+    fare_per_passenger,
+    geocode_trip_location,
+    recommend_trips,
+    search_trips,
+)
 from schemas_module2 import TripCreateRequest
 
 
@@ -54,8 +65,27 @@ class Module2SearchTests(unittest.TestCase):
         self.db.commit()
         self.db.refresh(self.trip)
 
-    def test_listed_per_passenger_fare_matches_booking_fare(self):
-        self.assertEqual(fare_per_passenger(self.trip), Decimal("2.50"))
+    def test_listed_fare_matches_the_estimate_for_a_new_booking(self):
+        self.assertEqual(fare_per_passenger(self.trip), Decimal("10.00"))
+
+    def test_listed_fare_shares_total_with_confirmed_passengers(self):
+        passenger = User(
+            full_name="Confirmed Passenger",
+            email="confirmed-passenger@student.usm.my",
+            password_hash="unused",
+            role=UserRole.PASSENGER,
+            is_verified=True,
+        )
+        self.trip.bookings.append(
+            Booking(
+                passenger=passenger,
+                seats_booked=1,
+                estimated_fare=Decimal("10.00"),
+                status=BookingStatus.CONFIRMED,
+            )
+        )
+
+        self.assertEqual(fare_per_passenger(self.trip), Decimal("5.00"))
 
     def test_approved_driver_can_publish_a_trip_to_the_database(self):
         driver = User(
@@ -89,8 +119,75 @@ class Module2SearchTests(unittest.TestCase):
 
         self.assertEqual(published.driver_id, driver.user_id)
         self.assertEqual(published.available_seats, 3)
-        self.assertEqual(published.estimated_fare_per_passenger, Decimal("4.00"))
+        self.assertEqual(published.estimated_fare_per_passenger, Decimal("12.00"))
         self.assertIsNotNone(self.db.get(Trip, published.trip_id))
+
+    def test_driver_can_publish_a_trip_with_map_selected_locations(self):
+        driver = User(
+            full_name="Map Driver",
+            email="map-driver@student.usm.my",
+            password_hash="unused",
+            role=UserRole.DRIVER,
+            is_verified=True,
+            vehicle=Vehicle(
+                car_model="Test Car",
+                licence_plate="MAP123",
+                max_seats=3,
+            ),
+            documents=DriverDocument(
+                driving_licence_path="licence.pdf",
+                road_tax_path="roadtax.pdf",
+                status=VerificationStatus.APPROVED,
+            ),
+        )
+        self.db.add(driver)
+        self.db.commit()
+        payload = TripCreateRequest(
+            origin="Outside USM pickup",
+            destination="Nearby student residence",
+            origin_lat=5.367,
+            origin_lng=100.299,
+            destination_lat=5.372,
+            destination_lng=100.305,
+            departure_datetime=datetime.now() + timedelta(days=1),
+            available_seats=2,
+            total_fare=Decimal("15.00"),
+        )
+
+        published = create_trip(payload, self.db, driver)
+
+        self.assertEqual(published.origin, "Outside USM pickup")
+        self.assertEqual(published.destination, "Nearby student residence")
+        self.assertEqual(published.origin_lat, 5.367)
+        self.assertEqual(published.destination_lng, 100.305)
+
+    def test_map_trip_requires_coordinates_for_both_locations(self):
+        with self.assertRaises(ValidationError):
+            TripCreateRequest(
+                origin="Outside USM pickup",
+                destination="Nearby student residence",
+                origin_lat=5.367,
+                departure_datetime=datetime.now() + timedelta(days=1),
+                available_seats=2,
+                total_fare=Decimal("15.00"),
+            )
+
+    def test_map_click_is_resolved_to_a_human_readable_address(self):
+        response_body = (
+            b'{"results":[{"formattedAddress":"USM Library, Gelugor, Penang",'
+            b'"location":{"latitude":5.3535,"longitude":100.3012}}]}'
+        )
+        with patch.dict("os.environ", {"GOOGLE_GEOCODING_API_KEY": "test-key"}), patch(
+            "module2_trip.urlopen",
+            return_value=BytesIO(response_body),
+        ) as urlopen:
+            result = geocode_trip_location(5.3535, 100.3012, None, self.trip.driver)
+
+        self.assertEqual(result["label"], "USM Library, Gelugor, Penang")
+        self.assertEqual(result["latitude"], 5.3535)
+        request = urlopen.call_args.args[0]
+        self.assertIn("/v4/geocode/location/5.3535,100.3012", request.full_url)
+        self.assertEqual(request.get_header("X-goog-api-key"), "test-key")
 
     def test_search_filters_by_date_and_departure_time(self):
         date = self.trip.departure_datetime.strftime("%Y-%m-%d")

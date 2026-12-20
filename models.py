@@ -247,6 +247,14 @@ class Booking(Base):
         back_populates = "booking"
     )
 
+    @property
+    def passenger_name(self):
+        return self.passenger.full_name
+
+    @property
+    def driver_name(self):
+        return self.trip.driver.full_name
+
     __table_args__ = (
         CheckConstraint(
             "seats_booked > 0",

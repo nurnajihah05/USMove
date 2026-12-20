@@ -14,6 +14,7 @@ from schemas_module3 import (
     BookingCancellationRequest,
     BookingCreateRequest,
     BookingDecisionRequest,
+    BookingResponse,
 )
 
 
@@ -122,6 +123,12 @@ class BookingSeatControlTests(unittest.TestCase):
         )
         self.db.refresh(self.trip)
         self.assertEqual(self.trip.available_seats, 1)
+
+    def test_booking_response_includes_passenger_and_driver_names(self):
+        response = BookingResponse.model_validate(self.bookings[0])
+
+        self.assertEqual(response.passenger_name, "Passenger 0")
+        self.assertEqual(response.driver_name, "Test Driver")
 
 
 if __name__ == "__main__":

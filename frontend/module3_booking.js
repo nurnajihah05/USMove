@@ -2,6 +2,12 @@ function module3Money(value) {
     return `RM ${Number(value || 0).toFixed(2)}`;
 }
 
+function module3FareSummary(booking) {
+    const isFinal = booking.finalized_fare != null;
+    const fare = isFinal ? booking.finalized_fare : booking.estimated_fare;
+    return `${isFinal ? "Final" : "Estimated"} fare: ${module3Money(fare)}`;
+}
+
 function module3Escape(value) {
     return String(value ?? "").replace(/[&<>"']/g, character =>
         ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character])
@@ -159,7 +165,7 @@ async function module3OpenTripMap(tripId) {
         const { routes } = await Route.computeRoutes({
             origin,
             destination,
-            travelMode: "DRIVE",
+            travelMode: "DRIVING",
             fields: ["path"],
         });
         if (!routes?.length) throw new Error("Google Maps could not find a driving route for this trip.");
@@ -268,7 +274,7 @@ function module3BookingCard(booking, trip, actions) {
                 <span class="text-xs font-bold text-purple-800">${module3Escape(booking.status)}</span>
             </div>
             ${departure ? `<p class="text-xs text-slate-500">${module3Escape(departure)}</p>` : ""}
-            <p class="text-xs text-slate-600">${booking.seats_booked} seat${booking.seats_booked === 1 ? "" : "s"} · ${module3Money(booking.finalized_fare ?? booking.estimated_fare)}</p>
+            <p class="text-xs text-slate-600">${booking.seats_booked} seat${booking.seats_booked === 1 ? "" : "s"} · ${module3FareSummary(booking)}</p>
             ${actions}
         </article>`;
 }
@@ -324,7 +330,8 @@ async function loadModule3PassengerBookings() {
                                 <span class="text-xs font-bold text-purple-800">${module3Escape(booking.booking_status)}</span>
                             </div>
                             <p class="text-xs text-slate-500">${module3Escape(new Date(booking.departure_datetime).toLocaleString())}</p>
-                            <p class="text-xs text-slate-600">${booking.seats_booked} seat${booking.seats_booked === 1 ? "" : "s"} · ${module3Money(booking.finalized_fare ?? booking.estimated_fare)} · Payment: ${module3Escape(booking.payment_status)}</p>
+                            <p class="text-xs text-slate-600">Driver: ${module3Escape(trips.get(booking.trip_id)?.driver_name || "Unknown Driver")}</p>
+                            <p class="text-xs text-slate-600">${booking.seats_booked} seat${booking.seats_booked === 1 ? "" : "s"} · ${module3FareSummary(booking)} · Payment: ${module3Escape(booking.payment_status)}</p>
                             ${actions ? `<div class="flex flex-wrap gap-2 pt-1">${actions}</div>` : ""}
                         </article>`;
                 }).join("")}
@@ -399,7 +406,7 @@ async function loadModule3DriverBookings() {
 
                     return `
                         <div class="space-y-2">
-                            <p class="text-xs font-semibold text-slate-600">Passenger #${booking.passenger_id}</p>
+                            <p class="text-xs font-semibold text-slate-600">Passenger: ${module3Escape(booking.passenger_name)}</p>
                             ${module3BookingCard(booking, trips.get(booking.trip_id), actions)}
                         </div>`;
                 }).join("")}
