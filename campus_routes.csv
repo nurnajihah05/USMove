@@ -1,0 +1,303 @@
+Origin,Destination,Distance_km
+Taman Pekaka Apartment,Padang Kawad,1.2
+Padang Kawad,Taman Pekaka Apartment,1.2
+Taman Pekaka Apartment,School of Computer Sciences,1.5
+School of Computer Sciences,Taman Pekaka Apartment,1.5
+Taman Pekaka Apartment,School of Pharmaceutical Sciences,1.3
+School of Pharmaceutical Sciences,Taman Pekaka Apartment,1.3
+Taman Pekaka Apartment,School of Industrial Technology,1.8
+School of Industrial Technology,Taman Pekaka Apartment,1.8
+Taman Pekaka Apartment,DK STUV,1.9
+DK STUV,Taman Pekaka Apartment,1.9
+Taman Pekaka Apartment,School of Physics,2.4
+School of Physics,Taman Pekaka Apartment,2.4
+Taman Pekaka Apartment,KOMCA,2.3
+KOMCA,Taman Pekaka Apartment,2.3
+Taman Pekaka Apartment,Cafeteria Cahaya Gemilang (H33),2.3
+Cafeteria Cahaya Gemilang (H33),Taman Pekaka Apartment,2.3
+Taman Pekaka Apartment,School of Social Sciences,2.3
+School of Social Sciences,Taman Pekaka Apartment,2.3
+Taman Pekaka Apartment,USM International Mobility Centre,1.9
+USM International Mobility Centre,Taman Pekaka Apartment,1.9
+Taman Pekaka Apartment,DTSP,1.7
+DTSP,Taman Pekaka Apartment,1.7
+Taman Pekaka Apartment,Lecture Theatre G-R,1.9
+Lecture Theatre G-R,Taman Pekaka Apartment,1.9
+Taman Pekaka Apartment,SC Mart,2
+SC Mart,Taman Pekaka Apartment,2
+Taman Pekaka Apartment,Institute of Postgraduate Studies,1.8
+Institute of Postgraduate Studies,Taman Pekaka Apartment,1.8
+Taman Pekaka Apartment,Muzium & Galeri Tuanku Fauziah,2.8
+Muzium & Galeri Tuanku Fauziah,Taman Pekaka Apartment,2.8
+Taman Pekaka Apartment,Kolam Renang USM,2.3
+Kolam Renang USM,Taman Pekaka Apartment,2.3
+Taman Pekaka Apartment,School of Housing Building and Planning (HBP),2.2
+School of Housing Building and Planning (HBP),Taman Pekaka Apartment,2.2
+Taman Pekaka Apartment,Eureka Complex USM,1.4
+Eureka Complex USM,Taman Pekaka Apartment,1.4
+Taman Pekaka Apartment,School of Language Literacies Translation (Sollat),2.5
+School of Language Literacies Translation (Sollat),Taman Pekaka Apartment,2.5
+Taman Pekaka Apartment,Kompleks Sukan USM,2.5
+Kompleks Sukan USM,Taman Pekaka Apartment,2.5
+Taman Pekaka Apartment,Pusat Kajian Pengurusan Pembangunan Islam,2.2
+Pusat Kajian Pengurusan Pembangunan Islam,Taman Pekaka Apartment,2.2
+Taman Pekaka Apartment,Penerbit USM,2.6
+Penerbit USM,Taman Pekaka Apartment,2.6
+Taman Pekaka Apartment,DK DEF,2.2
+DK DEF,Taman Pekaka Apartment,2.2
+Taman Pekaka Apartment,Graduate School of Business,2.5
+Graduate School of Business,Taman Pekaka Apartment,2.5
+Taman Pekaka Apartment,The Drum HBP,2.3
+The Drum HBP,Taman Pekaka Apartment,2.3
+Taman Pekaka Apartment,School of Educational Studies,2.5
+School of Educational Studies,Taman Pekaka Apartment,2.5
+Taman Pekaka Apartment,Lecture Hall Z,2.3
+Lecture Hall Z,Taman Pekaka Apartment,2.3
+Taman Pekaka Apartment,School of Management,2.5
+School of Management,Taman Pekaka Apartment,2.5
+Taman Pekaka Apartment,USM Library Hamzah Sendut 2,2.2
+USM Library Hamzah Sendut 2,Taman Pekaka Apartment,2.2
+Taman Pekaka Apartment,Al-Malik Khalid Mosque,1.4
+Al-Malik Khalid Mosque,Taman Pekaka Apartment,1.4
+Taman Pekaka Apartment,Bakti Basketball Court,1.7
+Bakti Basketball Court,Taman Pekaka Apartment,1.7
+Taman Pekaka Apartment,Galeri Arkeologi USM,2.7
+Galeri Arkeologi USM,Taman Pekaka Apartment,2.7
+Taman Pekaka Apartment,School of Humanities,2.2
+School of Humanities,Taman Pekaka Apartment,2.2
+Taman Pekaka Apartment,DK ABC,2
+DK ABC,Taman Pekaka Apartment,2
+Taman Pekaka Apartment,Chancellory Building USM,2.5
+Chancellory Building USM,Taman Pekaka Apartment,2.5
+Taman Pekaka Apartment,School of Biological Sciences,1.6
+School of Biological Sciences,Taman Pekaka Apartment,1.6
+Taman Pekaka Apartment,School of Chemical Sciences,1.6
+School of Chemical Sciences,Taman Pekaka Apartment,1.6
+Taman Pekaka Apartment,Security Department (JK),1.2
+Security Department (JK),Taman Pekaka Apartment,1.2
+Taman Pekaka Apartment,Development & Facilities Management Department,1.1
+Development & Facilities Management Department,Taman Pekaka Apartment,1.1
+Taman Pekaka Apartment,Lotus’s Sungai Dua,0.45
+Lotus’s Sungai Dua,Taman Pekaka Apartment,0.45
+Taman Pekaka Apartment,H51 International House,2
+H51 International House,Taman Pekaka Apartment,2
+Taman Pekaka Apartment,Desasiswa Bakti Fajar Permai (H10),1.9
+Desasiswa Bakti Fajar Permai (H10),Taman Pekaka Apartment,1.9
+Taman Pekaka Apartment,Desasiswa Bakti Fajar Permai (H16),2
+Desasiswa Bakti Fajar Permai (H16),Taman Pekaka Apartment,2
+Taman Pekaka Apartment,Desasiswa Bakti Fajar Permai (H13),2
+Desasiswa Bakti Fajar Permai (H13),Taman Pekaka Apartment,2
+Taman Pekaka Apartment,Desasiswa Cahaya Gemilang (H34),2.3
+Desasiswa Cahaya Gemilang (H34),Taman Pekaka Apartment,2.3
+Taman Pekaka Apartment,Desasiswa Fajar Harapan (F25),1.25
+Desasiswa Fajar Harapan (F25),Taman Pekaka Apartment,1.25
+Taman Pekaka Apartment,Cafeteria Fajar Harapan,1.4
+Cafeteria Fajar Harapan,Taman Pekaka Apartment,1.4
+Taman Pekaka Apartment,Desasiswa Aman Damai (K01),1.1
+Desasiswa Aman Damai (K01),Taman Pekaka Apartment,1.1
+Taman Pekaka Apartment,Desasiswa Aman Damai (K03),1.2
+Desasiswa Aman Damai (K03),Taman Pekaka Apartment,1.2
+Taman Pekaka Apartment,Cafeteria Aman (K09),1.2
+Cafeteria Aman (K09),Taman Pekaka Apartment,1.2
+Taman Pekaka Apartment,Desasiswa Aman Damai (K06),1.2
+Desasiswa Aman Damai (K06),Taman Pekaka Apartment,1.2
+Taman Pekaka Apartment,Desasiswa Aman Damai (K07),1.2
+Desasiswa Aman Damai (K07),Taman Pekaka Apartment,1.2
+Taman Pekaka Apartment,Cafeteria Damai (K10),1.2
+Cafeteria Damai (K10),Taman Pekaka Apartment,1.2
+Taman Pekaka Apartment,Cafeteria Indah Kembara (L05),1
+Cafeteria Indah Kembara (L05),Taman Pekaka Apartment,1
+Taman Pekaka Apartment,Desasiswa Indah Kembara (L06),1
+Desasiswa Indah Kembara (L06),Taman Pekaka Apartment,1
+Taman Pekaka Apartment,Desasiswa Indah Kembara (L07),1.2
+Desasiswa Indah Kembara (L07),Taman Pekaka Apartment,1.2
+Taman Pekaka Apartment,Cafeteria Indah Kembara (L10),1.1
+Cafeteria Indah Kembara (L10),Taman Pekaka Apartment,1.1
+Taman Pekaka Apartment,Desasiswa Indah Kembara (L11),1.1
+Desasiswa Indah Kembara (L11),Taman Pekaka Apartment,1.1
+Taman Pekaka Apartment,Desasiswa Indah Kembara (L12),1.1
+Desasiswa Indah Kembara (L12),Taman Pekaka Apartment,1.1
+Taman Pekaka Apartment,Desasiswa Tekun (M06),1.8
+Desasiswa Tekun (M06),Taman Pekaka Apartment,1.8
+Taman Pekaka Apartment,Desasiswa Tekun (M05),0.9
+Desasiswa Tekun (M05),Taman Pekaka Apartment,0.9
+Taman Pekaka Apartment,Cafeteria Desasiswa Tekun (M09),1.7
+Cafeteria Desasiswa Tekun (M09),Taman Pekaka Apartment,1.7
+Taman Pekaka Apartment,Desasiswa Saujana (M04),1.3
+Desasiswa Saujana (M04),Taman Pekaka Apartment,1.3
+Taman Pekaka Apartment,Desasiswa Saujana (M03),1.8
+Desasiswa Saujana (M03),Taman Pekaka Apartment,1.8
+Taman Pekaka Apartment,Dewan Utama Desasiswa (DUD),1.5
+Dewan Utama Desasiswa (DUD),Taman Pekaka Apartment,1.5
+Taman Pekaka Apartment,Desasiswa Restu (M01),1.1
+Desasiswa Restu (M01),Taman Pekaka Apartment,1.1
+Taman Pekaka Apartment,Desasiswa Restu (M02),1.3
+Desasiswa Restu (M02),Taman Pekaka Apartment,1.3
+Taman Pekaka Apartment,Cafeteria Desasiswa Restu Saujana (M07),1.2
+Cafeteria Desasiswa Restu Saujana (M07),Taman Pekaka Apartment,1.2
+Taman Pekaka Apartment,Dewan Utama Pelajar (DUP),1.1
+Dewan Utama Pelajar (DUP),Taman Pekaka Apartment,1.1
+Taman Pekaka Apartment,Terminal Sungai Nibong,1.6
+Terminal Sungai Nibong,Taman Pekaka Apartment,1.6
+Taman Pekaka Apartment,Coop Mart,1.9
+Coop Mart,Taman Pekaka Apartment,1.9
+Taman Pekaka Apartment,Azman Hashim USM Sport,1
+Azman Hashim USM Sport,Taman Pekaka Apartment,1
+Taman Pekaka Apartment,CIMB Bank USM,2.1
+CIMB Bank USM,Taman Pekaka Apartment,2.1
+Taman Pekaka Apartment,Maybank USM,2.1
+Maybank USM,Taman Pekaka Apartment,2.1
+Taman Pekaka Apartment,BHEPA,2.2
+BHEPA,Taman Pekaka Apartment,2.2
+Taman Pekaka Apartment,Pusat Sejahtera,2.2
+Pusat Sejahtera,Taman Pekaka Apartment,2.2
+Desasiswa Tekun (M05),Padang Kawad,1.7
+Padang Kawad,Desasiswa Tekun (M05),1.7
+Desasiswa Tekun (M05),School of Computer Sciences,2.2
+School of Computer Sciences,Desasiswa Tekun (M05),2.2
+Desasiswa Tekun (M05),School of Pharmaceutical Sciences,1.8
+School of Pharmaceutical Sciences,Desasiswa Tekun (M05),1.8
+Desasiswa Tekun (M05),School of Industrial Technology,2.4
+School of Industrial Technology,Desasiswa Tekun (M05),2.4
+Desasiswa Tekun (M05),DK STUV,2.4
+DK STUV,Desasiswa Tekun (M05),2.4
+Desasiswa Tekun (M05),School of Physics,2.8
+School of Physics,Desasiswa Tekun (M05),2.8
+Desasiswa Tekun (M05),KOMCA,2.6
+KOMCA,Desasiswa Tekun (M05),2.6
+Desasiswa Tekun (M05),School of Social Sciences,3.2
+School of Social Sciences,Desasiswa Tekun (M05),3.2
+Desasiswa Tekun (M05),USM International Mobility Centre,2.8
+USM International Mobility Centre,Desasiswa Tekun (M05),2.8
+Desasiswa Tekun (M05),DTSP,2.6
+DTSP,Desasiswa Tekun (M05),2.6
+Desasiswa Tekun (M05),Lecture Theatre G-R,2.4
+Lecture Theatre G-R,Desasiswa Tekun (M05),2.4
+Desasiswa Tekun (M05),SC Mart,2.5
+SC Mart,Desasiswa Tekun (M05),2.5
+Desasiswa Tekun (M05),Institute of Postgraduate Studies,2.7
+Institute of Postgraduate Studies,Desasiswa Tekun (M05),2.7
+Desasiswa Tekun (M05),Muzium & Galeri Tuanku Fauziah,3.7
+Muzium & Galeri Tuanku Fauziah,Desasiswa Tekun (M05),3.7
+Desasiswa Tekun (M05),Kolam Renang USM,3.2
+Kolam Renang USM,Desasiswa Tekun (M05),3.2
+Desasiswa Tekun (M05),School of Housing Building and Planning (HBP),3.1
+School of Housing Building and Planning (HBP),Desasiswa Tekun (M05),3.1
+Desasiswa Tekun (M05),Eureka Complex USM,2.4
+Eureka Complex USM,Desasiswa Tekun (M05),2.4
+Desasiswa Tekun (M05),School of Language Literacies Translation (Sollat),3.4
+School of Language Literacies Translation (Sollat),Desasiswa Tekun (M05),3.4
+Desasiswa Tekun (M05),Kompleks Sukan USM,3.3
+Kompleks Sukan USM,Desasiswa Tekun (M05),3.3
+Desasiswa Tekun (M05),Pusat Kajian Pengurusan Pembangunan Islam,3.1
+Pusat Kajian Pengurusan Pembangunan Islam,Desasiswa Tekun (M05),3.1
+Desasiswa Tekun (M05),Penerbit USM,3.4
+Penerbit USM,Desasiswa Tekun (M05),3.4
+Desasiswa Tekun (M05),DK DEF,3
+DK DEF,Desasiswa Tekun (M05),3
+Desasiswa Tekun (M05),Graduate School of Business,3.4
+Graduate School of Business,Desasiswa Tekun (M05),3.4
+Desasiswa Tekun (M05),The Drum HBP,3.1
+The Drum HBP,Desasiswa Tekun (M05),3.1
+Desasiswa Tekun (M05),School of Educational Studies,3.4
+School of Educational Studies,Desasiswa Tekun (M05),3.4
+Desasiswa Tekun (M05),Lecture Hall Z,3.2
+Lecture Hall Z,Desasiswa Tekun (M05),3.2
+Desasiswa Tekun (M05),School of Management,3.4
+School of Management,Desasiswa Tekun (M05),3.4
+Desasiswa Tekun (M05),USM Library Hamzah Sendut 2,3.1
+USM Library Hamzah Sendut 2,Desasiswa Tekun (M05),3.1
+Desasiswa Tekun (M05),Al-Malik Khalid Mosque,2.5
+Al-Malik Khalid Mosque,Desasiswa Tekun (M05),2.5
+Desasiswa Tekun (M05),Bakti Basketball Court,2.2
+Bakti Basketball Court,Desasiswa Tekun (M05),2.2
+Desasiswa Tekun (M05),Galeri Arkeologi USM,3.6
+Galeri Arkeologi USM,Desasiswa Tekun (M05),3.6
+Desasiswa Tekun (M05),School of Humanities,2.7
+School of Humanities,Desasiswa Tekun (M05),2.7
+Desasiswa Tekun (M05),DK ABC,2.9
+DK ABC,Desasiswa Tekun (M05),2.9
+Desasiswa Tekun (M05),Chancellory Building USM,3.4
+Chancellory Building USM,Desasiswa Tekun (M05),3.4
+Desasiswa Tekun (M05),School of Biological Sciences,2.2
+School of Biological Sciences,Desasiswa Tekun (M05),2.2
+Desasiswa Tekun (M05),School of Chemical Sciences,2.1
+School of Chemical Sciences,Desasiswa Tekun (M05),2.1
+Desasiswa Tekun (M05),Security Department (JK),1.7
+Security Department (JK),Desasiswa Tekun (M05),1.7
+Desasiswa Tekun (M05),Development & Facilities Management Department,1.1
+Development & Facilities Management Department,Desasiswa Tekun (M05),1.1
+Desasiswa Tekun (M05),Lotus’s Sungai Dua,0.45
+Lotus’s Sungai Dua,Desasiswa Tekun (M05),0.45
+Desasiswa Tekun (M05),H51 International House,2
+H51 International House,Desasiswa Tekun (M05),2
+Desasiswa Tekun (M05),Desasiswa Bakti Fajar Permai (H10),1.9
+Desasiswa Bakti Fajar Permai (H10),Desasiswa Tekun (M05),1.9
+Desasiswa Tekun (M05),Desasiswa Bakti Fajar Permai (H16),2
+Desasiswa Bakti Fajar Permai (H16),Desasiswa Tekun (M05),2
+Desasiswa Tekun (M05),Desasiswa Bakti Fajar Permai (H13),2
+Desasiswa Bakti Fajar Permai (H13),Desasiswa Tekun (M05),2
+Desasiswa Tekun (M05),Cafeteria Cahaya Gemilang (H33),2.3
+Cafeteria Cahaya Gemilang (H33),Desasiswa Tekun (M05),2.3
+Desasiswa Tekun (M05),Desasiswa Cahaya Gemilang (H34),2.3
+Desasiswa Cahaya Gemilang (H34),Desasiswa Tekun (M05),2.3
+Desasiswa Tekun (M05),Desasiswa Fajar Harapan (F25),1.25
+Desasiswa Fajar Harapan (F25),Desasiswa Tekun (M05),1.25
+Desasiswa Tekun (M05),Cafeteria Fajar Harapan,1.4
+Cafeteria Fajar Harapan,Desasiswa Tekun (M05),1.4
+Desasiswa Tekun (M05),Desasiswa Aman Damai (K01),1.1
+Desasiswa Aman Damai (K01),Desasiswa Tekun (M05),1.1
+Desasiswa Tekun (M05),Desasiswa Aman Damai (K03),1.2
+Desasiswa Aman Damai (K03),Desasiswa Tekun (M05),1.2
+Desasiswa Tekun (M05),Cafeteria Aman (K09),1.2
+Cafeteria Aman (K09),Desasiswa Tekun (M05),1.2
+Desasiswa Tekun (M05),Desasiswa Aman Damai (K06),1.2
+Desasiswa Aman Damai (K06),Desasiswa Tekun (M05),1.2
+Desasiswa Tekun (M05),Desasiswa Aman Damai (K07),1.2
+Desasiswa Aman Damai (K07),Desasiswa Tekun (M05),1.2
+Desasiswa Tekun (M05),Cafeteria Damai (K10),1.2
+Cafeteria Damai (K10),Desasiswa Tekun (M05),1.2
+Desasiswa Tekun (M05),Cafeteria Indah Kembara (L05),1
+Cafeteria Indah Kembara (L05),Desasiswa Tekun (M05),1
+Desasiswa Tekun (M05),Desasiswa Indah Kembara (L06),1
+Desasiswa Indah Kembara (L06),Desasiswa Tekun (M05),1
+Desasiswa Tekun (M05),Desasiswa Indah Kembara (L07),1.2
+Desasiswa Indah Kembara (L07),Desasiswa Tekun (M05),1.2
+Desasiswa Tekun (M05),Cafeteria Indah Kembara (L10),1.1
+Cafeteria Indah Kembara (L10),Desasiswa Tekun (M05),1.1
+Desasiswa Tekun (M05),Desasiswa Indah Kembara (L11),1.1
+Desasiswa Indah Kembara (L11),Desasiswa Tekun (M05),1.1
+Desasiswa Tekun (M05),Desasiswa Indah Kembara (L12),1.1
+Desasiswa Indah Kembara (L12),Desasiswa Tekun (M05),1.1
+Desasiswa Tekun (M05),Desasiswa Tekun (M06),1.8
+Desasiswa Tekun (M06),Desasiswa Tekun (M05),1.8
+Desasiswa Tekun (M05),Cafeteria Desasiswa Tekun (M09),1.7
+Cafeteria Desasiswa Tekun (M09),Desasiswa Tekun (M05),1.7
+Desasiswa Tekun (M05),Desasiswa Saujana (M04),1.3
+Desasiswa Saujana (M04),Desasiswa Tekun (M05),1.3
+Desasiswa Tekun (M05),Desasiswa Saujana (M03),1.8
+Desasiswa Saujana (M03),Desasiswa Tekun (M05),1.8
+Desasiswa Tekun (M05),Dewan Utama Desasiswa (DUD),1.5
+Dewan Utama Desasiswa (DUD),Desasiswa Tekun (M05),1.5
+Desasiswa Tekun (M05),Desasiswa Restu (M01),1.1
+Desasiswa Restu (M01),Desasiswa Tekun (M05),1.1
+Desasiswa Tekun (M05),Desasiswa Restu (M02),1.3
+Desasiswa Restu (M02),Desasiswa Tekun (M05),1.3
+Desasiswa Tekun (M05),Cafeteria Desasiswa Restu Saujana (M07),1.2
+Cafeteria Desasiswa Restu Saujana (M07),Desasiswa Tekun (M05),1.2
+Desasiswa Tekun (M05),Dewan Utama Pelajar (DUP),1.1
+Dewan Utama Pelajar (DUP),Desasiswa Tekun (M05),1.1
+Desasiswa Tekun (M05),Terminal Sungai Nibong,1.6
+Terminal Sungai Nibong,Desasiswa Tekun (M05),1.6
+Desasiswa Tekun (M05),Coop Mart,1.9
+Coop Mart,Desasiswa Tekun (M05),1.9
+Desasiswa Tekun (M05),Azman Hashim USM Sport,1
+Azman Hashim USM Sport,Desasiswa Tekun (M05),1
+Desasiswa Tekun (M05),CIMB Bank USM,1
+CIMB Bank USM,Desasiswa Tekun (M05),1
+Desasiswa Tekun (M05),Maybank USM,1
+Maybank USM,Desasiswa Tekun (M05),1
+Desasiswa Tekun (M05),BHEPA,2.5
+BHEPA,Desasiswa Tekun (M05),2.5
+Desasiswa Tekun (M05),Pusat Sejahtera,2.5
+Pusat Sejahtera,Desasiswa Tekun (M05),2.5

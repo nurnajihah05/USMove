@@ -17,7 +17,7 @@ from models import (
     VerificationStatus,
 )
 from module1_auth_profile import promote_pending_driver_applicants, register_student
-from module2_trip import create_trip
+from module2_trip import SUPPORTED_LOCATIONS, create_trip
 from schemas import UserRegisterRequest
 from schemas_module2 import TripCreateRequest
 
@@ -87,8 +87,8 @@ class DriverApplicationTests(unittest.TestCase):
         self.assertEqual(rejected.role, UserRole.PASSENGER)
 
         payload = TripCreateRequest(
-            origin="USM Library",
-            destination="Sungai Dua",
+            origin=SUPPORTED_LOCATIONS[0],
+            destination=SUPPORTED_LOCATIONS[1],
             departure_datetime=datetime.now() + timedelta(days=1),
             available_seats=1,
             total_fare=Decimal("10.00"),
