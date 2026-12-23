@@ -2,7 +2,6 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-
 from database import Base, SessionLocal, engine
 from models import User, UserRole
 from module1_auth_profile import promote_pending_driver_applicants, router as module1_router
