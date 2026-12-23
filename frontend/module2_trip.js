@@ -25,7 +25,6 @@ window.initModule2Passenger = async function () {
                 <select id="m2Destination" class="px-3 py-2.5 border border-slate-200 rounded-xl text-sm"></select>
                 <input id="m2Date" type="date" class="px-3 py-2.5 border border-slate-200 rounded-xl text-sm" />
                 <input id="m2Time" type="time" class="px-3 py-2.5 border border-slate-200 rounded-xl text-sm" />
-                <input id="m2Seats" type="number" min="1" max="7" value="1" class="px-3 py-2.5 border border-slate-200 rounded-xl text-sm" />
                 <div class="sm:col-span-2 flex flex-col sm:flex-row gap-2">
                     <button type="button" id="m2SearchBtn" class="flex-1 bg-purple-900 hover:bg-purple-800 text-white font-bold rounded-xl py-3 text-sm">Search Trips</button>
                     <button type="button" id="m2RecommendBtn" class="flex-1 bg-amber-500 hover:bg-amber-600 text-purple-950 font-bold rounded-xl py-3 text-sm">Find Recommended Trips</button>
@@ -49,31 +48,85 @@ window.initModule2Passenger = async function () {
     }
 };
 
-function renderModule2Trips(trips, seats, showMatchScore = false) {
+function renderModule2Trips(trips, showMatchScore = false) {
     const results = document.getElementById("m2Results");
     if (!trips.length) {
         results.innerHTML = `<p class="col-span-full text-sm text-slate-500 text-center py-8">No matching trips found.</p>`;
         return;
     }
-    results.innerHTML = trips.map(trip => `
-        <article class="border border-slate-200 rounded-2xl p-4 space-y-2">
-            <div class="flex justify-between gap-3">
-                <h4 class="font-bold text-slate-900 text-sm">${module2Escape(trip.origin)} → ${module2Escape(trip.destination)}</h4>
-                <span class="text-xs font-bold text-emerald-700">${trip.available_seats} seats</span>
-            </div>
-            <p class="text-xs text-slate-500">${module2Escape(new Date(trip.departure_datetime).toLocaleString())}</p>
-            <p class="text-xs text-slate-600">Driver: ${module2Escape(trip.driver_name)} • ${module2Escape(trip.vehicle_model || "Vehicle")}</p>
-            <p class="text-sm font-bold text-purple-900">Estimated ${module2Money(trip.estimated_fare_per_passenger)} per passenger</p>
-            <p class="text-[11px] text-slate-500">Shared fare estimate; changes as riders are confirmed.</p>
-            ${showMatchScore && trip.match_score != null ? `<p class="text-xs font-semibold text-amber-700">${Number(trip.match_score).toFixed(2)}% match</p>` : ""}
-            <button type="button" data-trip-id="${Number(trip.trip_id)}"
-                class="w-full bg-purple-900 hover:bg-purple-800 text-white font-bold rounded-xl px-4 py-2.5 text-xs">
-                Request ${Number(seats)} seat${Number(seats) === 1 ? "" : "s"}
-            </button>
-        </article>`).join("");
+    results.innerHTML = trips.map(trip => {
+        const availableSeats = Math.max(0, Math.min(Number(trip.available_seats) || 0, 7));
+        const seatOptions = Array.from({ length: availableSeats }, (_, index) =>
+            `<option value="${index + 1}">${index + 1}</option>`
+        ).join("");
+        const unavailableOption = availableSeats
+            ? ""
+            : `<option value="0">No seats available</option>`;
+        const requestLabel = availableSeats ? "Request 1 seat" : "No seats available";
+        return `
+            <article class="border border-slate-200 rounded-2xl p-4 space-y-2">
+                <div class="flex justify-between gap-3">
+                    <h4 class="font-bold text-slate-900 text-sm">${module2Escape(trip.origin)} → ${module2Escape(trip.destination)}</h4>
+                    <span class="text-xs font-bold text-emerald-700">${trip.available_seats} seats</span>
+                </div>
+                <p class="text-xs text-slate-500">${module2Escape(new Date(trip.departure_datetime).toLocaleString())}</p>
+                <p class="text-xs text-slate-600">Driver: ${module2Escape(trip.driver_name)} • ${module2Escape(trip.vehicle_model || "Vehicle")}</p>
+                ${trip.driver_review_count ? `
+                    <p class="text-xs font-semibold text-amber-700">${Number(trip.driver_rating_average).toFixed(1)} ★ (${Number(trip.driver_review_count)} reviews)</p>
+                    <button type="button" data-review-driver-id="${Number(trip.driver_id)}" class="text-xs font-bold text-purple-700 underline">Read driver reviews</button>
+                    <div data-driver-reviews="${Number(trip.driver_id)}" class="hidden space-y-2"></div>` : ""}
+                <p class="text-sm font-bold text-purple-900">Estimated ${module2Money(trip.estimated_fare_per_passenger)} per passenger</p>
+                <p class="text-[11px] text-slate-500">Shared fare estimate; changes as riders are confirmed.</p>
+                ${showMatchScore && trip.match_score != null ? `<p class="text-xs font-semibold text-amber-700">${Number(trip.match_score).toFixed(2)}% match</p>` : ""}
+                <label class="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                    Seats to request
+                    <select data-seat-count aria-label="Seats to request"
+                        class="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm" ${availableSeats ? "" : "disabled"}>
+                        ${unavailableOption}${seatOptions}
+                    </select>
+                </label>
+                <button type="button" data-trip-id="${Number(trip.trip_id)}"
+                    class="w-full bg-purple-900 hover:bg-purple-800 text-white font-bold rounded-xl px-4 py-2.5 text-xs"
+                    ${availableSeats ? "" : "disabled"}>
+                    ${requestLabel}
+                </button>
+            </article>`;
+    }).join("");
     results.onclick = event => {
+        const reviewsButton = event.target.closest("[data-review-driver-id]");
+        if (reviewsButton) {
+            const driverId = Number(reviewsButton.dataset.reviewDriverId);
+            const container = results.querySelector(`[data-driver-reviews="${driverId}"]`);
+            if (!container.classList.contains("hidden")) {
+                container.classList.add("hidden");
+                return;
+            }
+            module2Request(`/api/reviews/driver/${driverId}`)
+                .then(reviews => {
+                    container.innerHTML = reviews.length
+                        ? reviews.map(review => `
+                            <article class="rounded-lg bg-slate-50 p-2 text-xs">
+                                <p class="font-bold text-amber-700">${"★".repeat(review.rating)}${"☆".repeat(5 - review.rating)}</p>
+                                <p class="mt-1 text-slate-600">${module2Escape(review.comment)}</p>
+                            </article>`).join("")
+                        : `<p class="text-xs text-slate-500">No public reviews yet.</p>`;
+                    container.classList.remove("hidden");
+                })
+                .catch(error => showAlert(error.message, true));
+            return;
+        }
         const button = event.target.closest("[data-trip-id]");
-        if (button) requestModule2Booking(Number(button.dataset.tripId));
+        if (button) {
+            const seats = Number(button.closest("article").querySelector("[data-seat-count]").value);
+            requestModule2Booking(Number(button.dataset.tripId), seats);
+        }
+    };
+    results.onchange = event => {
+        const select = event.target.closest("[data-seat-count]");
+        if (!select) return;
+        const button = select.closest("article").querySelector("[data-trip-id]");
+        const seats = Number(select.value);
+        button.textContent = `Request ${seats} seat${seats === 1 ? "" : "s"}`;
     };
 }
 
@@ -89,7 +142,6 @@ async function searchModule2Trips() {
     const destination = document.getElementById("m2Destination").value;
     const date = document.getElementById("m2Date").value;
     const time = document.getElementById("m2Time").value;
-    const seats = document.getElementById("m2Seats").value;
     if (time && !date) {
         showAlert("Choose a date when filtering by preferred time.", true);
         return;
@@ -98,11 +150,10 @@ async function searchModule2Trips() {
     if (destination) params.set("destination", destination);
     if (date) params.set("date", date);
     if (time) params.set("preferred_time", time);
-    params.set("seats_needed", seats);
 
     try {
         const trips = await module2Request(`/api/trips?${params}`);
-        renderModule2Trips(trips, seats);
+        renderModule2Trips(trips);
     } catch (error) {
         showAlert(error.message, true);
     }
@@ -113,7 +164,6 @@ async function recommendModule2Trips() {
     const destination = document.getElementById("m2Destination").value;
     const date = document.getElementById("m2Date").value;
     const time = document.getElementById("m2Time").value;
-    const seats = document.getElementById("m2Seats").value;
     if (!pickup || !destination || !date || !time) {
         showAlert("Choose a pickup point, destination, date, and time for recommendations.", true);
         return;
@@ -123,28 +173,32 @@ async function recommendModule2Trips() {
         pickup,
         destination,
         departure_datetime: `${date}T${time}`,
-        seats_needed: seats,
+        seats_needed: "1",
     });
     try {
         const trips = await module2Request(`/api/trips/recommendations?${params}`);
-        renderModule2Trips(trips, seats, true);
+        renderModule2Trips(trips, true);
     } catch (error) {
         showAlert(error.message, true);
     }
 }
 
-async function requestModule2Booking(tripId) {
-    const seats = Number(document.getElementById("m2Seats").value);
+async function requestModule2Booking(tripId, seats) {
     if (!Number.isInteger(seats) || seats < 1 || seats > 7) {
-        showAlert("Choose a valid number of seats (1-7) before requesting a ride.", true);
+        showAlert("Choose a valid number of seats (1-7) for this trip.", true);
         return;
     }
 
     try {
+        const location = await window.usmoveGetCurrentLocation();
         const booking = await module2Request("/api/bookings", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ trip_id: tripId, seats_booked: seats }),
+            body: JSON.stringify({
+                trip_id: tripId,
+                seats_booked: seats,
+                ...location,
+            }),
         });
         showAlert(`Seat request submitted. Booking status: ${booking.status}.`);
         await searchModule2Trips();
@@ -162,9 +216,19 @@ window.initModule2Driver = async function () {
             <h4 class="text-sm font-extrabold text-slate-900">Publish a Trip</h4>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div class="sm:col-span-2 space-y-2">
-                    <p class="text-xs text-slate-600">Choose a point below, then click the map to set your pickup and destination. You can select locations outside USM.</p>
+                    <p class="text-xs text-slate-600">Choose a USM or nearby place from the dropdown, or click/search the map to set your pickup and destination. You can also select locations outside USM.</p>
                     <div id="m2TripMapStatus" class="text-xs text-slate-500">Loading Google Maps…</div>
                     <div id="m2TripMapControls" class="space-y-2">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <select id="m2TripPickupPreset" aria-label="Choose a USM pickup place"
+                                class="px-3 py-2 border border-slate-200 rounded-xl text-sm">
+                                <option value="">Choose a USM pickup place</option>
+                            </select>
+                            <select id="m2TripDestinationPreset" aria-label="Choose a USM destination"
+                                class="px-3 py-2 border border-slate-200 rounded-xl text-sm">
+                                <option value="">Choose a USM destination</option>
+                            </select>
+                        </div>
                         <div class="flex flex-wrap gap-2">
                             <button type="button" id="m2ChoosePickup" class="rounded-xl bg-purple-900 px-3 py-2 text-xs font-bold text-white">Choose pickup</button>
                             <button type="button" id="m2ChooseDestination" class="rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700">Choose destination</button>
@@ -201,17 +265,33 @@ window.initModule2Driver = async function () {
             searchModule2TripLocation();
         }
     });
+    document.getElementById("m2TripPickupPreset").addEventListener("change", event => {
+        if (event.target.value) selectModule2TripPreset("pickup", event.target.value);
+    });
+    document.getElementById("m2TripDestinationPreset").addEventListener("change", event => {
+        if (event.target.value) selectModule2TripPreset("destination", event.target.value);
+    });
+
+    let locations;
+    try {
+        locations = await module2Request("/api/trips/locations");
+        const options = locations.locations.map(location =>
+            `<option value="${module2Escape(location)}">${module2Escape(location)}</option>`
+        ).join("");
+        document.getElementById("m2TripPickupPreset").innerHTML =
+            `<option value="">Choose a USM pickup place</option>${options}`;
+        document.getElementById("m2TripDestinationPreset").innerHTML =
+            `<option value="">Choose a USM destination</option>${options}`;
+        document.getElementById("m2TripOrigin").innerHTML = options;
+        document.getElementById("m2TripDestination").innerHTML = options;
+    } catch (error) {
+        showAlert(error.message, true);
+    }
 
     try {
         await initializeModule2TripMap();
     } catch (error) {
-        try {
-            const locations = await module2Request("/api/trips/locations");
-            const options = locations.locations.map(location =>
-                `<option value="${module2Escape(location)}">${module2Escape(location)}</option>`
-            ).join("");
-            document.getElementById("m2TripOrigin").innerHTML = options;
-            document.getElementById("m2TripDestination").innerHTML = options;
+        if (locations) {
             if (locations.locations.length > 1) {
                 document.getElementById("m2TripDestination").selectedIndex = 1;
             }
@@ -219,9 +299,8 @@ window.initModule2Driver = async function () {
             document.getElementById("m2TripLegacyLocations").classList.remove("hidden");
             document.getElementById("m2TripMapStatus").textContent =
                 `Map unavailable; choose from the campus locations below. ${error.message}`;
-        } catch (locationsError) {
-            document.getElementById("m2TripMapStatus").textContent = locationsError.message;
-            showAlert(locationsError.message, true);
+        } else {
+            document.getElementById("m2TripMapStatus").textContent = error.message;
         }
         showAlert(error.message, true);
     }
@@ -322,6 +401,32 @@ function setModule2ActiveTripLocation(location) {
         : "rounded-xl bg-purple-900 px-3 py-2 text-xs font-bold text-white";
     document.getElementById("m2TripMapStatus").textContent =
         `Click the map to choose the ${isPickup ? "pickup" : "destination"} point.`;
+}
+
+async function selectModule2TripPreset(location, label) {
+    const state = module2TripMapState;
+    if (!state) {
+        showAlert("The map is not ready. Check the Google Maps configuration and try again.", true);
+        return;
+    }
+
+    setModule2ActiveTripLocation(location);
+    document.getElementById("m2TripMapStatus").textContent = `Finding ${label} on the map…`;
+    try {
+        const match = await module2Request(
+            `/api/trips/geocode?${new URLSearchParams({ address: `${label}, Penang, Malaysia` })}`
+        );
+        const presetId = location === "pickup" ? "m2TripPickupPreset" : "m2TripDestinationPreset";
+        if (module2TripMapState !== state || document.getElementById(presetId).value !== label) return;
+
+        const point = { lat: match.latitude, lng: match.longitude };
+        state.map.panTo(point);
+        state.map.setZoom(16);
+        await setModule2TripLocation(location, point, label);
+    } catch (error) {
+        showAlert(`Could not find ${label} on the map: ${error.message}`, true);
+        document.getElementById("m2TripMapStatus").textContent = `Could not find ${label}. Search for it or choose a point on the map.`;
+    }
 }
 
 async function setModule2TripLocation(location, latLng, label) {
@@ -452,8 +557,10 @@ async function loadModule2DriverTrips() {
                 <p class="text-[11px] text-slate-500">${module2Escape(new Date(trip.departure_datetime).toLocaleString())} • ${module2Escape(trip.status)} • ${trip.available_seats}/${trip.total_seats} seats available</p>
             </div>
             <div class = "flex gap-3">
-                ${trip.status === "Active" ? `
+                ${trip.status === "Active" && trip.arrived_at ? `
                     <button type="button" data-start-trip-id="${Number(trip.trip_id)}" class="text-xs text-emerald-700 font-bold underline">Start trip</button>` : ""}
+                ${trip.status === "Active" && !trip.arrived_at ? `
+                    <span class="text-xs text-slate-500">Mark driver arrived in Booking Requests before starting.</span>` : ""}
                 ${trip.status === "Ongoing" ? `
                     <button type="button" data-complete-trip-id="${Number(trip.trip_id)}" class="text-xs text-emerald-700 font-bold underline">Complete trip</button>` : ""}
                 ${["Active", "Ongoing"].includes(trip.status) ? `
@@ -504,7 +611,7 @@ async function changeModule2TripStatus(tripId, status, message) {
 
         showAlert(message);
         await loadModule2DriverTrips();
-        await window.initModule3Driver?.();
+        await window.refreshDriverBookingsIfVisible?.();
     
     } catch (error) {
         showAlert(error.message, true);
@@ -521,7 +628,7 @@ async function cancelModule2Trip(tripId) {
         window.stopModule3LocationSharingForTrip?.(tripId);
         showAlert("Trip cancelled.");
         await loadModule2DriverTrips();
-        await window.initModule3Driver?.();
+        await window.refreshDriverBookingsIfVisible?.();
     } catch (error) {
         showAlert(error.message, true);
     }

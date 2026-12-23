@@ -8,7 +8,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from database import Base
-from models import Booking, BookingStatus, Trip, TripStatus, User, UserRole
+from models import BookingStatus, Trip, TripStatus, User, UserRole
 from module3_booking import cancel_booking, create_booking, decide_booking
 from schemas_module3 import (
     BookingCancellationRequest,
@@ -53,79 +53,133 @@ class BookingSeatControlTests(unittest.TestCase):
             destination="Sungai Dua",
             departure_datetime=datetime(2027, 1, 1, 8),
             total_seats=2,
-            available_seats=1,
+            available_seats=2,
             total_fare=Decimal("10.00"),
             status=TripStatus.ACTIVE,
         )
-        bookings = [
-            Booking(
-                trip=trip,
-                passenger=passenger,
-                seats_booked=1,
-                estimated_fare=Decimal("5.00"),
-                status=BookingStatus.PENDING,
-            )
-            for passenger in passengers
-        ]
-        self.db.add_all([self.driver, *passengers, trip, *bookings])
+        self.db.add_all([self.driver, *passengers, trip])
         self.db.commit()
         self.db.refresh(trip)
-        self.db.refresh(bookings[0])
-        self.db.refresh(bookings[1])
         self.trip = trip
-        self.bookings = bookings
+        self.passengers = passengers
 
-    def test_only_one_request_can_be_accepted_for_the_last_seat(self):
-        decide_booking(
-            self.bookings[0].booking_id,
-            BookingDecisionRequest(action="accept"),
+    def test_request_reserves_requested_seats_and_rejection_releases_them(self):
+        booking = create_booking(
+            BookingCreateRequest(
+                trip_id=self.trip.trip_id,
+                seats_booked=2,
+                latitude=5.3535,
+                longitude=100.3012,
+                accuracy_m=10,
+            ),
             self.db,
-            self.driver,
+            self.passengers[0],
         )
+        self.db.refresh(self.trip)
+        self.assertEqual(self.trip.available_seats, 0)
 
         with self.assertRaises(HTTPException) as raised:
-            decide_booking(
-                self.bookings[1].booking_id,
-                BookingDecisionRequest(action="accept"),
+            create_booking(
+                BookingCreateRequest(
+                    trip_id=self.trip.trip_id,
+                    seats_booked=1,
+                    latitude=5.3535,
+                    longitude=100.3012,
+                    accuracy_m=10,
+                ),
                 self.db,
-                self.driver,
+                self.passengers[1],
             )
 
-        self.db.refresh(self.trip)
-        self.db.refresh(self.bookings[1])
         self.assertEqual(raised.exception.status_code, 409)
-        self.assertEqual(self.trip.available_seats, 0)
-        self.assertEqual(self.bookings[1].status, BookingStatus.PENDING)
-
-    def test_booking_acceptance_and_cancellation_update_seats_and_fare(self):
-        booking = create_booking(
-            BookingCreateRequest(trip_id=self.trip.trip_id, seats_booked=1),
-            self.db,
-            self.bookings[0].passenger,
-        )
-
-        self.assertEqual(booking.estimated_fare, Decimal("10.00"))
 
         decide_booking(
             booking.booking_id,
-            BookingDecisionRequest(action="accept"),
+            BookingDecisionRequest(action="reject"),
             self.db,
             self.driver,
         )
         self.db.refresh(self.trip)
-        self.assertEqual(self.trip.available_seats, 0)
+        self.db.refresh(booking)
+        self.assertEqual(self.trip.available_seats, 2)
+        self.assertEqual(booking.status, BookingStatus.REJECTED)
+
+    def test_acceptance_does_not_deduct_reserved_seats_twice(self):
+        booking = create_booking(
+            BookingCreateRequest(
+                trip_id=self.trip.trip_id,
+                seats_booked=1,
+                latitude=5.3535,
+                longitude=100.3012,
+                accuracy_m=10,
+            ),
+            self.db,
+            self.passengers[0],
+        )
+
+        self.assertEqual(booking.estimated_fare, Decimal("10.00"))
+        self.db.refresh(self.trip)
+        self.assertEqual(self.trip.available_seats, 1)
+
+        decide_booking(
+            booking.booking_id,
+            BookingDecisionRequest(
+                action="accept",
+                latitude=5.3535,
+                longitude=100.3012,
+                accuracy_m=10,
+            ),
+            self.db,
+            self.driver,
+        )
+        self.db.refresh(self.trip)
+        self.assertEqual(self.trip.available_seats, 1)
 
         cancel_booking(
             booking.booking_id,
             BookingCancellationRequest(reason="Cancelled by passenger"),
             self.db,
-            self.bookings[0].passenger,
+            self.passengers[0],
         )
         self.db.refresh(self.trip)
-        self.assertEqual(self.trip.available_seats, 1)
+        self.assertEqual(self.trip.available_seats, 2)
+
+    def test_passenger_cancellation_releases_pending_seats(self):
+        booking = create_booking(
+            BookingCreateRequest(
+                trip_id=self.trip.trip_id,
+                seats_booked=2,
+                latitude=5.3535,
+                longitude=100.3012,
+                accuracy_m=10,
+            ),
+            self.db,
+            self.passengers[0],
+        )
+
+        cancel_booking(
+            booking.booking_id,
+            BookingCancellationRequest(reason="Cancelled by passenger"),
+            self.db,
+            self.passengers[0],
+        )
+
+        self.db.refresh(self.trip)
+        self.assertEqual(self.trip.available_seats, 2)
 
     def test_booking_response_includes_passenger_and_driver_names(self):
-        response = BookingResponse.model_validate(self.bookings[0])
+        booking = create_booking(
+            BookingCreateRequest(
+                trip_id=self.trip.trip_id,
+                seats_booked=1,
+                latitude=5.3535,
+                longitude=100.3012,
+                accuracy_m=10,
+            ),
+            self.db,
+            self.passengers[0],
+        )
+        response = BookingResponse.model_validate(booking)
 
         self.assertEqual(response.passenger_name, "Passenger 0")
         self.assertEqual(response.driver_name, "Test Driver")

@@ -73,6 +73,9 @@ class TripResponse(BaseModel):
     total_fare: Decimal
     estimated_fare_per_passenger: Decimal
     status: TripStatus
+    arrived_at: Optional[datetime] = None
+    driver_rating_average: Optional[float] = None
+    driver_review_count: int = 0
     match_score: Optional[float] = None
     created_at: Optional[datetime] = None
 

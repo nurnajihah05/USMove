@@ -153,6 +153,20 @@
     );
   }
 
+  async function renderDriverReviews(el, driverId) {
+    const reviews = await api(`/reviews/driver/${driverId}`);
+    el.innerHTML = reviews.length
+      ? `<div class="space-y-3">${reviews.map((review) => `
+          <article class="rounded-lg border border-slate-200 p-4">
+            <div class="flex items-center justify-between gap-3">
+              <span class="font-bold text-amber-700">${esc(review.rating)}/5 ★</span>
+              <span class="text-xs text-slate-500">${esc(dt(review.created_at))}</span>
+            </div>
+            <p class="mt-2 whitespace-pre-wrap text-sm text-slate-700">${esc(review.comment)}</p>
+          </article>`).join("")}</div>`
+      : `<p class="text-slate-500">No passenger reviews yet.</p>`;
+  }
+
     async function renderSuggestion(el) {
       el.innerHTML = `
         <p class="text-sm text-slate-600">
@@ -179,7 +193,7 @@
   }
 
   // ---------- layout by role ----------
-   function plan(role) {
+   function plan(role, userId) {
      if (role === ROLE_ADMIN) {
        return [["m4-admin", "Campus-wide overview", renderAdmin]];
      }
@@ -189,6 +203,7 @@
          ["m4-personal", "My driver activity", (el, f) => renderPersonal(el, f, role)],
          ["m4-driver-trips", "My published trips", renderDriverTrips],
          ["m4-earnings", "Earnings summary", renderEarnings],
+         ["m4-driver-reviews", "Passenger reviews", (el) => renderDriverReviews(el, userId)],
        ];
      }
      return [
@@ -197,14 +212,14 @@
      ];
    }
 
-  async function load(role) {
+  async function load(role, userId) {
     const form = $("#m4-filter");
     const f = {
       start_date: form.elements.start_date.value,
       end_date: form.elements.end_date.value,
     };
 
-    const jobs = plan(role);
+    const jobs = plan(role, userId);
     $("#m4-sections").innerHTML = jobs.map(([id, title]) => card(title, id)).join("");
 
     await Promise.all(
@@ -238,9 +253,11 @@
       </div>`;
 
     let role;
+    let userId;
     try {
       const me = await api("/users/me");
       role = me.role;
+      userId = me.user_id;
       if (role === ROLE_DRIVER) {
         $("#m4-title").textContent = "Driver Dashboard";
         $("#m4-home-action").innerHTML = `
@@ -272,14 +289,14 @@
     const form = $("#m4-filter");
     form.addEventListener("submit", (ev) => {
       ev.preventDefault();
-      load(role);
+      load(role, userId);
     });
     $("#m4-clear").addEventListener("click", () => {
       form.reset();
-      load(role);
+      load(role, userId);
     });
 
-    load(role);
+    load(role, userId);
   };
 
   // Call on logout so the previous user's figures are not left in the DOM

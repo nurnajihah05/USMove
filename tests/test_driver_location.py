@@ -19,13 +19,16 @@ from models import (
 )
 from module2_trip import (
     get_driver_location,
+    mark_trip_arrived,
     stop_driver_location_sharing,
+    update_passenger_location,
     update_driver_location,
     update_trip_status,
 )
 from module3_booking import cancel_booking
 from schemas_module2 import DriverLocationUpdateRequest, TripStatusRequest
 from schemas_module3 import BookingCancellationRequest
+from trip_locations import save_participant_location
 
 
 class DriverLocationTests(unittest.TestCase):
@@ -65,6 +68,10 @@ class DriverLocationTests(unittest.TestCase):
             driver=self.driver,
             origin="USM Library",
             destination="Sungai Dua",
+            origin_lat=5.3535,
+            origin_lng=100.3012,
+            destination_lat=5.3571,
+            destination_lng=100.2963,
             departure_datetime=datetime.now() + timedelta(days=1),
             total_seats=2,
             available_seats=1,
@@ -82,6 +89,23 @@ class DriverLocationTests(unittest.TestCase):
         self.db.commit()
         self.db.refresh(self.trip)
         self.db.refresh(self.booking)
+        save_participant_location(
+            self.db,
+            self.trip.trip_id,
+            self.passenger.user_id,
+            5.3535,
+            100.3012,
+            10,
+        )
+        save_participant_location(
+            self.db,
+            self.trip.trip_id,
+            self.driver.user_id,
+            5.3571,
+            100.2963,
+            10,
+        )
+        self.db.commit()
         self.payload = DriverLocationUpdateRequest(
             latitude=5.3535,
             longitude=100.3012,
@@ -108,6 +132,57 @@ class DriverLocationTests(unittest.TestCase):
             update_driver_location(self.trip.trip_id, self.payload, self.db, self.driver)
 
         self.assertEqual(raised.exception.status_code, 403)
+
+    def test_driver_can_mark_arrival_without_pickup_geofence(self):
+        result = mark_trip_arrived(self.trip.trip_id, self.db, self.driver)
+
+        self.assertIsNotNone(result.arrived_at)
+
+        other_trip = Trip(
+            driver=self.driver,
+            origin="USM Library",
+            destination="Queensbay",
+            origin_lat=5.3535,
+            origin_lng=100.3012,
+            destination_lat=5.3340,
+            destination_lng=100.3067,
+            departure_datetime=datetime.now() + timedelta(days=1),
+            total_seats=1,
+            available_seats=1,
+            total_fare=Decimal("10.00"),
+            status=TripStatus.ACTIVE,
+        )
+        self.db.add(other_trip)
+        self.db.flush()
+        self.db.add(
+            Booking(
+                trip=other_trip,
+                passenger=self.other_passenger,
+                seats_booked=1,
+                estimated_fare=Decimal("10.00"),
+                status=BookingStatus.CONFIRMED,
+            )
+        )
+        save_participant_location(
+            self.db,
+            other_trip.trip_id,
+            self.driver.user_id,
+            5.3571,
+            100.2963,
+            10,
+        )
+        self.db.commit()
+        result = mark_trip_arrived(other_trip.trip_id, self.db, self.driver)
+        self.assertIsNotNone(result.arrived_at)
+
+    def test_passenger_location_endpoint_accepts_confirmed_participant(self):
+        location = update_passenger_location(
+            self.trip.trip_id,
+            self.payload,
+            self.db,
+            self.passenger,
+        )
+        self.assertEqual(location.latitude, self.payload.latitude)
 
     def test_cancelling_the_last_confirmed_booking_removes_shared_location(self):
         update_driver_location(self.trip.trip_id, self.payload, self.db, self.driver)

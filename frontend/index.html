@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#581c87" />
+    <meta name="theme-color" content="#272455" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="USMove" />
@@ -33,10 +33,106 @@
         body {
             min-height: 100vh;
             min-height: 100dvh;
+            color: #20233d;
+            background:
+                radial-gradient(ellipse at 8% 2%, rgba(119, 106, 255, 0.14), transparent 28rem),
+                radial-gradient(ellipse at 92% 18%, rgba(73, 210, 192, 0.12), transparent 24rem),
+                #f5f7fc;
         }
 
         button, input, select {
             touch-action: manipulation;
+        }
+
+        #appHeader {
+            background: linear-gradient(110deg, #201d45 0%, #342c85 58%, #5148c8 100%);
+        }
+
+        #brandMark {
+            color: #252348;
+            background: linear-gradient(145deg, #d9ff84, #a9edc9);
+            box-shadow: 0 8px 24px rgba(184, 243, 105, 0.2);
+        }
+
+        #authHero {
+            background: linear-gradient(145deg, #201d45 0%, #37328b 58%, #287d88 130%);
+        }
+
+        [class~="bg-purple-950"],
+        [class~="bg-purple-900"],
+        [class~="bg-indigo-900"] {
+            background-color: #37328b !important;
+        }
+
+        [class~="bg-purple-800"],
+        [class~="bg-purple-700"] {
+            background-color: #5549d5 !important;
+        }
+
+        [class~="bg-purple-50"] {
+            background-color: #f0efff !important;
+        }
+
+        [class~="bg-purple-100"] {
+            background-color: #e6e5ff !important;
+        }
+
+        [class~="text-purple-950"],
+        [class~="text-purple-900"] {
+            color: #30285f !important;
+        }
+
+        [class~="text-purple-800"],
+        [class~="text-purple-700"] {
+            color: #5146bd !important;
+        }
+
+        [class~="border-purple-200"],
+        [class~="border-purple-800"] {
+            border-color: #d8d5fa !important;
+        }
+
+        [class~="bg-amber-400"],
+        [class~="bg-amber-500"] {
+            color: #22213d !important;
+            background-color: #d0f36b !important;
+        }
+
+        button[class~="bg-gradient-to-r"] {
+            background-image: linear-gradient(105deg, #5146d5, #37328b) !important;
+        }
+
+        [class~="bg-white"] {
+            background-color: rgba(255, 255, 255, 0.94);
+        }
+
+        #studentSection aside > div,
+        #panelProfile > form,
+        #module2-passenger-root > div,
+        #module3-passenger-root > div > section,
+        #module3-driver-root > section,
+        #m4-sections > section {
+            box-shadow: 0 14px 38px rgba(34, 36, 78, 0.07);
+        }
+
+        #m2Results article,
+        #module3-driver-root article,
+        #module3-passenger-root article {
+            transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+        }
+
+        #m2Results article:hover,
+        #module3-driver-root article:hover,
+        #module3-passenger-root article:hover {
+            border-color: #c8c4fa;
+        }
+
+        input:focus-visible,
+        select:focus-visible,
+        textarea:focus-visible,
+        button:focus-visible {
+            outline: 3px solid rgba(86, 73, 213, 0.3);
+            outline-offset: 2px;
         }
 
         @media (max-width: 1023px) {
@@ -51,13 +147,13 @@
         }
     </style>
 </head>
-<body class="font-sans antialiased bg-[radial-gradient(ellipse_at_top_left,_var(--tw-gradient-stops))] from-purple-100/70 via-slate-50 to-amber-50/40 min-h-screen flex flex-col text-slate-800">
+<body class="font-sans antialiased min-h-screen flex flex-col text-slate-800">
 
 <!-- Frosted Top Navigation Bar -->
-<header class="bg-purple-950/95 backdrop-blur-md text-white border-b border-purple-800/40 shadow-sm sticky top-0 z-20">
+<header id="appHeader" class="backdrop-blur-md text-white border-b border-purple-800/40 shadow-sm sticky top-0 z-20">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-300 to-amber-500 text-purple-950 font-extrabold flex items-center justify-center text-xs tracking-tight shadow-md shadow-amber-500/20">
+            <div id="brandMark" class="w-9 h-9 rounded-xl font-extrabold flex items-center justify-center text-xs tracking-tight">
                 USM
             </div>
             <div>
@@ -90,13 +186,13 @@
 </div>
 
 <!-- Main Responsive Content Container -->
-<main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-12 flex flex-col justify-center">
+<main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 flex flex-col justify-center">
 
     <!-- ==================== AUTH SCREEN (LOGIN / REGISTER / OTP) ==================== -->
     <section id="authSection" class="w-full max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
 
         <!-- Left Hero Info Panel -->
-        <div class="hidden lg:flex lg:col-span-6 relative overflow-hidden flex-col justify-between bg-gradient-to-br from-purple-950 via-purple-900 to-indigo-950 text-white rounded-3xl p-10 shadow-[0_24px_60px_-15px_rgba(59,7,100,0.45)] border border-purple-800/40">
+        <div id="authHero" class="hidden lg:flex lg:col-span-6 relative overflow-hidden flex-col justify-between text-white rounded-3xl p-10 shadow-[0_24px_60px_-15px_rgba(59,7,100,0.45)] border border-purple-800/40">
             <!-- Decorative Ambient Glow Orbs -->
             <div class="pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full bg-fuchsia-500/20 blur-3xl"></div>
             <div class="pointer-events-none absolute -bottom-24 -left-16 w-72 h-72 rounded-full bg-amber-400/20 blur-3xl"></div>
@@ -220,10 +316,10 @@
     </section>
 
     <!-- ==================== STUDENT / DRIVER DASHBOARD (UC03 - UC06 + Module 4) ==================== -->
-    <section id="studentSection" class="hidden w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <section id="studentSection" class="hidden w-full grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
         <!-- Left Sidebar (Profile Summary + Navigation) -->
-        <aside class="lg:col-span-4 space-y-4">
+        <aside class="space-y-4 lg:sticky lg:top-24 lg:col-span-3">
             <div class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm space-y-3">
                 <div class="flex items-start justify-between gap-2">
                     <div>
@@ -267,7 +363,7 @@
         </aside>
 
         <!-- Right Content Area -->
-        <div class="lg:col-span-8 space-y-5">
+        <div class="space-y-5 lg:col-span-9">
 
             <!-- TAB: DASHBOARD (Module 4) -->
             <div id="panelDashboard" class="hidden">
@@ -276,36 +372,33 @@
 
             <!-- TAB: PASSENGER RIDES (Module 2 & 3 Integration Slot) -->
             <div id="panelRides" class="hidden space-y-4">
-                <div id="module2-passenger-root"></div>
-                <div id="module3-passenger-root"></div>
-
-                <!-- Optional button for Passengers who later decide to become Drivers -->
-                <div id="passengerApplyDriverCard" class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                        <h4 class="text-sm font-bold text-slate-900">Registered as Passenger</h4>
-                        <p class="text-xs text-slate-500 mt-0.5">Have a car on campus? You can optionally apply to become a verified Driver.</p>
+                <section class="rounded-3xl border border-violet-100 bg-white p-3 shadow-sm sm:p-4">
+                    <div class="grid grid-cols-3 gap-2" role="group" aria-label="Passenger ride sections">
+                        <button type="button" data-passenger-view="search" aria-pressed="true" onclick="switchPassengerRideView('search')"
+                            class="rounded-2xl bg-white px-3 py-3 text-xs font-extrabold text-violet-700 shadow-sm transition hover:bg-violet-50 sm:text-sm">
+                            Find rides
+                        </button>
+                        <button type="button" data-passenger-view="bookings" aria-pressed="false" onclick="switchPassengerRideView('bookings')"
+                            class="rounded-2xl px-3 py-3 text-xs font-bold text-slate-500 transition hover:bg-slate-50 sm:text-sm">
+                            My bookings
+                        </button>
+                        <button type="button" data-passenger-view="reviews" aria-pressed="false" onclick="switchPassengerRideView('reviews')"
+                            class="rounded-2xl px-3 py-3 text-xs font-bold text-slate-500 transition hover:bg-slate-50 sm:text-sm">
+                            Write reviews
+                        </button>
                     </div>
-                    <button type="button" onclick="openDriverApplication()"
-                            class="shrink-0 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl transition">
-                        Apply as Driver
-                    </button>
+                </section>
+
+                <div id="passengerRideSearchPanel">
+                    <div id="module2-passenger-root"></div>
                 </div>
-
-                <!-- Banner shown when user is an Approved Driver -->
-                <div id="approvedDriverBanner" class="hidden bg-emerald-50/90 border border-emerald-200 rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                        <h4 class="text-sm font-bold text-emerald-950">Verified Driver Account Active</h4>
-                        <p class="text-xs text-emerald-800 mt-0.5">Switch to Driver Mode to view your registered vehicle and approval status.</p>
-                    </div>
-                    <button type="button" onclick="switchStudentTab('driver')"
-                            class="shrink-0 bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl transition">
-                        Open Driver Mode
-                    </button>
+                <div id="passengerBookingPanel" class="hidden">
+                    <div id="module3-passenger-root"></div>
                 </div>
             </div>
 
             <!-- TAB: PERSONAL PROFILE (UC03 & UC04) -->
-            <div id="panelProfile" class="hidden">
+            <div id="panelProfile" class="hidden space-y-4">
                 <form onsubmit="handleUpdateProfile(event)" class="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-7 shadow-sm space-y-5">
                     <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Personal Profile Details</h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -324,6 +417,27 @@
                         </button>
                     </div>
                 </form>
+
+                <div id="passengerApplyDriverCard" class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h4 class="text-sm font-bold text-slate-900">Want to offer campus rides?</h4>
+                        <p class="text-xs text-slate-500 mt-0.5">Apply to become a verified USMove driver.</p>
+                    </div>
+                    <button type="button" onclick="openDriverApplication()"
+                            class="shrink-0 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl transition">
+                        Apply as Driver
+                    </button>
+                </div>
+                <div id="approvedDriverBanner" class="hidden bg-emerald-50/90 border border-emerald-200 rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h4 class="text-sm font-bold text-emerald-950">Verified Driver Account Active</h4>
+                        <p class="text-xs text-emerald-800 mt-0.5">Switch to Driver Mode to view your registered vehicle and approval status.</p>
+                    </div>
+                    <button type="button" onclick="switchStudentTab('driver')"
+                            class="shrink-0 bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl transition">
+                        Open Driver Mode
+                    </button>
+                </div>
             </div>
 
             <!-- TAB: DRIVER ONBOARDING & VERIFIED DRIVER VIEW (UC05 & UC06) -->
@@ -340,8 +454,24 @@
                         <span class="text-slate-300">|</span>
                         <button type="button" id="viewApprovedRoadTaxBtn" class="underline text-purple-900 font-bold">View My Road Tax</button>
                     </div>
-                    <div id="module2-driver-root"></div>
-                    <div id="module3-driver-root"></div>
+                    <div class="rounded-2xl border border-emerald-100 bg-white p-2.5">
+                        <div class="grid grid-cols-2 gap-2" role="group" aria-label="Driver workspace">
+                            <button type="button" data-driver-view="trips" aria-pressed="true" onclick="switchDriverWorkspace('trips')"
+                                class="rounded-xl bg-white px-3 py-3 text-xs font-extrabold text-violet-700 shadow-sm transition hover:bg-violet-50 sm:text-sm">
+                                Manage trips
+                            </button>
+                            <button type="button" data-driver-view="bookings" aria-pressed="false" onclick="switchDriverWorkspace('bookings')"
+                                class="rounded-xl px-3 py-3 text-xs font-bold text-slate-500 transition hover:bg-slate-50 sm:text-sm">
+                                Booking requests
+                            </button>
+                        </div>
+                    </div>
+                    <div id="driverTripsView">
+                        <div id="module2-driver-root"></div>
+                    </div>
+                    <div id="driverBookingsView" class="hidden">
+                        <div id="module3-driver-root"></div>
+                    </div>
                     <button type="button" onclick="toggleDriverEditForms()" class="text-xs font-semibold text-slate-600 underline hover:text-slate-900">
                         Update vehicle or re-upload documents
                     </button>
@@ -409,6 +539,13 @@
             <p class="text-xs sm:text-sm text-slate-300 mt-1">Review student driving licences and road tax before granting Driver privileges.</p>
         </div>
         <div id="pendingReviewsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        <section class="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm space-y-3">
+            <div>
+                <h3 class="font-extrabold text-slate-900">Passenger review moderation</h3>
+                <p class="text-xs text-slate-500 mt-1">Flag comments that violate the review policy. Reviews and flagged comments issue warnings only; they do not suspend drivers.</p>
+            </div>
+            <div id="adminReviewQueue" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </section>
         <div id="m4-admin-root" class="pt-2"></div>
     </section>
 
@@ -513,6 +650,7 @@
     }
 
     const STUDENT_TABS = ["dashboard", "rides", "driver", "profile"];
+    let driverWorkspaceView = "trips";
 
     // Only toggles panels and nav styling. Does not load any data.
     function showStudentTab(tab) {
@@ -541,14 +679,67 @@
         showStudentTab(tab);
         if (tab === "dashboard") window.initModule4?.();
         if (tab === "rides") {
+            switchPassengerRideView("search");
             window.initModule2Passenger?.();
-            window.initModule3Passenger?.();
         }
         if (tab === "driver") {
+            switchDriverWorkspace("trips");
+        }
+    }
+
+    async function switchPassengerRideView(view) {
+        if (!["search", "bookings", "reviews"].includes(view)) return;
+        const isSearch = view === "search";
+        document.getElementById("passengerRideSearchPanel").classList.toggle("hidden", !isSearch);
+        document.getElementById("passengerBookingPanel").classList.toggle("hidden", isSearch);
+        document.querySelectorAll("[data-passenger-view]").forEach(button => {
+            const active = button.dataset.passengerView === view;
+            button.classList.toggle("bg-white", active);
+            button.classList.toggle("text-violet-700", active);
+            button.classList.toggle("shadow-sm", active);
+            button.classList.toggle("font-extrabold", active);
+            button.classList.toggle("text-slate-500", !active);
+            button.classList.toggle("font-bold", !active);
+            button.setAttribute("aria-pressed", String(active));
+        });
+
+        if (isSearch) {
+            window.setModule3PassengerView?.("bookings");
+            return;
+        }
+        await window.initModule3Passenger?.();
+        window.setModule3PassengerView?.(view);
+    }
+
+    function switchDriverWorkspace(view) {
+        if (!["trips", "bookings"].includes(view)) return;
+        driverWorkspaceView = view;
+        const showTrips = view === "trips";
+        document.getElementById("driverTripsView").classList.toggle("hidden", !showTrips);
+        document.getElementById("driverBookingsView").classList.toggle("hidden", showTrips);
+        document.querySelectorAll("[data-driver-view]").forEach(button => {
+            const active = button.dataset.driverView === view;
+            button.classList.toggle("bg-white", active);
+            button.classList.toggle("text-violet-700", active);
+            button.classList.toggle("shadow-sm", active);
+            button.classList.toggle("font-extrabold", active);
+            button.classList.toggle("text-slate-500", !active);
+            button.classList.toggle("font-bold", !active);
+            button.setAttribute("aria-pressed", String(active));
+        });
+
+        if (showTrips) {
             window.initModule2Driver?.();
+        } else {
             window.initModule3Driver?.();
         }
     }
+
+    window.refreshDriverBookingsIfVisible = async function () {
+        if (driverWorkspaceView === "bookings") {
+            await window.initModule3Driver?.();
+        }
+    };
 
     function openDriverApplication() {
         document.getElementById("stabDriver").classList.remove("hidden");
@@ -678,6 +869,7 @@
                 document.getElementById("studentSection").classList.add("hidden");
                 document.getElementById("adminSection").classList.remove("hidden");
                 await loadAdminQueue();
+                await loadAdminReviewQueue();
                 window.initModule4?.("#m4-admin-root");
                 return;
             }
@@ -835,6 +1027,53 @@
                 </div>
             </div>
         `).join("");
+    }
+
+    async function loadAdminReviewQueue() {
+        const container = document.getElementById("adminReviewQueue");
+        const reviews = await apiRequest("/api/admin/reviews");
+        container.replaceChildren();
+        if (!reviews.length) {
+            const empty = document.createElement("p");
+            empty.className = "text-sm text-slate-500";
+            empty.textContent = "No reviews awaiting moderation.";
+            container.appendChild(empty);
+            return;
+        }
+
+        reviews.forEach(review => {
+            const card = document.createElement("article");
+            card.className = "rounded-2xl border border-slate-200 p-4 space-y-2";
+            const details = document.createElement("p");
+            details.className = "text-xs font-bold text-slate-700";
+            details.textContent = `${review.rating}/5 stars · Passenger ${review.passenger_name} · Driver ${review.driver_name}`;
+            const comment = document.createElement("p");
+            comment.className = "text-sm text-slate-600 whitespace-pre-wrap";
+            comment.textContent = review.comment;
+            const flagButton = document.createElement("button");
+            flagButton.type = "button";
+            flagButton.className = "rounded-lg bg-rose-700 px-3 py-2 text-xs font-bold text-white";
+            flagButton.textContent = "Flag comment and warn";
+            flagButton.addEventListener("click", () => flagReview(review.review_id));
+            card.append(details, comment, flagButton);
+            container.appendChild(card);
+        });
+    }
+
+    async function flagReview(reviewId) {
+        const reason = window.prompt("Why should this comment be flagged?");
+        if (!reason || !reason.trim()) return;
+        try {
+            await apiRequest(`/api/admin/reviews/${reviewId}/flag`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ reason: reason.trim() }),
+            });
+            showAlert("Comment flagged. A warning was recorded for the driver.");
+            await loadAdminReviewQueue();
+        } catch (error) {
+            showAlert(error.message, true);
+        }
     }
 
     async function reviewDriver(userId, action) {

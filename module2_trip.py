@@ -15,6 +15,7 @@ from models import (
     Booking,
     BookingStatus,
     DriverLocation,
+    TripParticipantLocation,
     Trip,
     TripStatus,
     User,
@@ -37,6 +38,7 @@ from booking_rules import (
 )
 from security import get_current_user, require_roles
 from campus_routes import campus_location_names, route_distance_km
+from trip_locations import require_recent_participant_location, save_participant_location
 
 
 router = APIRouter(prefix="/api/trips", tags=["Module 2: Trip Management & Search"])
@@ -109,6 +111,10 @@ def fare_per_passenger(trip: Trip) -> Decimal:
 
 def trip_response(trip: Trip, match_score: float | None = None) -> TripResponse:
     vehicle = trip.driver.vehicle if trip.driver else None
+    reviews = [
+        review for review in (trip.driver.reviews_received if trip.driver else [])
+        if review.flagged_at is None
+    ]
     return TripResponse(
         trip_id=trip.trip_id,
         driver_id=trip.driver_id,
@@ -127,6 +133,13 @@ def trip_response(trip: Trip, match_score: float | None = None) -> TripResponse:
         total_fare=trip.total_fare,
         estimated_fare_per_passenger=fare_per_passenger(trip),
         status=trip.status,
+        arrived_at=trip.arrived_at,
+        driver_rating_average=(
+            round(sum(review.rating for review in reviews) / len(reviews), 2)
+            if reviews
+            else None
+        ),
+        driver_review_count=len(reviews),
         match_score=match_score,
         created_at=trip.created_at,
     )
@@ -243,13 +256,18 @@ def create_trip(
     origin_coordinates = (
         (payload.origin_lat, payload.origin_lng)
         if has_coordinates
-        else LOCATION_COORDINATES[payload.origin]
+        else LOCATION_COORDINATES.get(payload.origin)
     )
     destination_coordinates = (
         (payload.destination_lat, payload.destination_lng)
         if has_coordinates
-        else LOCATION_COORDINATES[payload.destination]
+        else LOCATION_COORDINATES.get(payload.destination)
     )
+    if origin_coordinates is None or destination_coordinates is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Select both trip locations on the map to enable location-based safety.",
+        )
     trip = Trip(
         driver_id=current_user.user_id,
         origin=payload.origin,
@@ -397,6 +415,15 @@ def update_driver_location(
             detail="A confirmed booking is required before sharing your location.",
         )
 
+    save_participant_location(
+        db,
+        trip_id,
+        current_user.user_id,
+        payload.latitude,
+        payload.longitude,
+        payload.accuracy_m,
+    )
+
     location = db.query(DriverLocation).filter(DriverLocation.trip_id == trip_id).first()
     if location:
         location.latitude = payload.latitude
@@ -416,6 +443,89 @@ def update_driver_location(
     db.commit()
     db.refresh(location)
     return location
+
+
+@router.post("/{trip_id}/participant-location", response_model=DriverLocationResponse)
+def update_passenger_location(
+        trip_id: int,
+        payload: DriverLocationUpdateRequest,
+        db: Session = Depends(get_db),
+        current_user: User = Depends(require_roles([UserRole.PASSENGER])),
+):
+    trip = db.query(Trip).filter(Trip.trip_id == trip_id).first()
+    if not trip:
+        raise HTTPException(status_code=404, detail="Trip not found.")
+    if trip.status not in (TripStatus.ACTIVE, TripStatus.ONGOING):
+        raise HTTPException(status_code=400, detail="Location is only required for active trips.")
+    has_active_booking = (
+        db.query(Booking)
+        .filter(
+            Booking.trip_id == trip_id,
+            Booking.passenger_id == current_user.user_id,
+            Booking.status.in_([BookingStatus.PENDING, BookingStatus.CONFIRMED]),
+        )
+        .first()
+    )
+    if not has_active_booking:
+        raise HTTPException(status_code=403, detail="An active booking is required to share location.")
+
+    location = save_participant_location(
+        db,
+        trip_id,
+        current_user.user_id,
+        payload.latitude,
+        payload.longitude,
+        payload.accuracy_m,
+    )
+    db.commit()
+    db.refresh(location)
+    return location
+
+
+@router.delete("/{trip_id}/participant-location")
+def clear_passenger_location(
+        trip_id: int,
+        db: Session = Depends(get_db),
+        current_user: User = Depends(require_roles([UserRole.PASSENGER])),
+):
+    db.query(TripParticipantLocation).filter(
+        TripParticipantLocation.trip_id == trip_id,
+        TripParticipantLocation.user_id == current_user.user_id,
+    ).delete(synchronize_session=False)
+    db.commit()
+    return {"message": "Location sharing stopped."}
+
+
+@router.post("/{trip_id}/arrived", response_model=TripResponse)
+def mark_trip_arrived(
+        trip_id: int,
+        db: Session = Depends(get_db),
+        current_user: User = Depends(require_roles([UserRole.DRIVER])),
+):
+    trip = db.query(Trip).filter(Trip.trip_id == trip_id).first()
+    if not trip:
+        raise HTTPException(status_code=404, detail="Trip not found.")
+    if trip.driver_id != current_user.user_id:
+        raise HTTPException(status_code=403, detail="Only this trip's driver can mark arrival.")
+    if trip.status != TripStatus.ACTIVE:
+        raise HTTPException(status_code=400, detail="Arrival can only be marked before the trip starts.")
+
+    has_confirmed_booking = (
+        db.query(Booking)
+        .filter(
+            Booking.trip_id == trip_id,
+            Booking.status == BookingStatus.CONFIRMED,
+        )
+        .first()
+    )
+    if not has_confirmed_booking:
+        raise HTTPException(status_code=400, detail="A confirmed booking is required before marking arrival.")
+
+    require_recent_participant_location(db, trip_id, current_user.user_id)
+    trip.arrived_at = trip.arrived_at or datetime.utcnow()
+    db.commit()
+    db.refresh(trip)
+    return trip_response(trip)
 
 
 @router.get("/{trip_id}/location", response_model=DriverLocationResponse)
@@ -469,6 +579,10 @@ def stop_driver_location_sharing(
     db.query(DriverLocation).filter(DriverLocation.trip_id == trip_id).delete(
         synchronize_session=False
     )
+    db.query(TripParticipantLocation).filter(
+        TripParticipantLocation.trip_id == trip_id,
+        TripParticipantLocation.user_id == current_user.user_id,
+    ).delete(synchronize_session=False)
     db.commit()
     return {"message": "Location sharing stopped."}
 
@@ -487,6 +601,25 @@ def update_trip_status(
         raise HTTPException(status_code=403, detail="You are not authorised to manage this trip.")
     if trip.status == TripStatus.COMPLETED:
         raise HTTPException(status_code=400, detail="A completed trip cannot be changed.")
+    pending_cancellation = (
+        db.query(Booking.booking_id)
+        .filter(
+            Booking.trip_id == trip_id,
+            Booking.cancellation_requested_at.isnot(None),
+        )
+        .first()
+    )
+    if pending_cancellation:
+        raise HTTPException(
+            status_code=409,
+            detail="A passenger cancellation penalty is processing; the trip cannot be changed yet.",
+        )
+    if payload.status == TripStatus.ONGOING:
+        if trip.arrived_at is None:
+            raise HTTPException(status_code=400, detail="Mark arrival at the pickup point before starting the trip.")
+        require_recent_participant_location(db, trip_id, current_user.user_id)
+    if payload.status == TripStatus.COMPLETED:
+        require_recent_participant_location(db, trip_id, current_user.user_id)
     trip.status = payload.status
 
     if payload.status == TripStatus.CANCELLED:
@@ -503,6 +636,9 @@ def update_trip_status(
         db.query(DriverLocation).filter(DriverLocation.trip_id == trip_id).delete(
             synchronize_session=False
         )
+        db.query(TripParticipantLocation).filter(
+            TripParticipantLocation.trip_id == trip_id
+        ).delete(synchronize_session=False)
 
     db.commit()
     db.refresh(trip)

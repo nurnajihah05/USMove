@@ -55,11 +55,19 @@ class User(Base):
     is_verified = Column(Boolean, default=False, nullable=False)
     otp_code = Column(String(10), nullable=True)
     otp_expires_at = Column(DateTime, nullable=True)
+    warning_count = Column(Integer, default=0, nullable=False)
+    suspended_until = Column(DateTime, nullable=True)
+    suspension_reason = Column(String(255), nullable=True)
 
     created_at = Column(DateTime, default=datetime.utcnow)
 
     vehicle = relationship("Vehicle", back_populates="owner", uselist=False)
     documents = relationship("DriverDocument", back_populates="driver", uselist=False)
+    reviews_received = relationship(
+        "Review",
+        foreign_keys="Review.driver_id",
+        back_populates="driver",
+    )
 
     driver_trips = relationship(
         "Trip",
@@ -139,6 +147,8 @@ class Trip(Base):
     # Total trip fare
     total_fare = Column(Numeric(10, 2), nullable = False)
 
+    arrived_at = Column(DateTime, nullable=True)
+
     status = Column(
         Enum(TripStatus),
         default = TripStatus.ACTIVE,
@@ -198,6 +208,22 @@ class DriverLocation(Base):
     trip = relationship("Trip", back_populates="driver_location")
     driver = relationship("User")
 
+
+class TripParticipantLocation(Base):
+    __tablename__ = "trip_participant_locations"
+    __table_args__ = (
+        UniqueConstraint("trip_id", "user_id", name="uq_trip_participant_location"),
+    )
+
+    location_id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    trip_id = Column(Integer, ForeignKey("trips.trip_id"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.user_id"), nullable=False)
+    latitude = Column(Float, nullable=False)
+    longitude = Column(Float, nullable=False)
+    accuracy_m = Column(Float, nullable=True)
+    updated_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+
 # BOOKING
 
 class Booking(Base):
@@ -230,6 +256,7 @@ class Booking(Base):
     created_at = Column(DateTime, default = datetime.utcnow)
 
     updated_at = Column(DateTime, default = datetime.utcnow, onupdate = datetime.utcnow)
+    cancellation_requested_at = Column(DateTime, nullable=True)
 
     trip = relationship(
         "Trip",
@@ -254,6 +281,10 @@ class Booking(Base):
     @property
     def driver_name(self):
         return self.trip.driver.full_name
+
+    @property
+    def trip_arrived_at(self):
+        return self.trip.arrived_at
 
     __table_args__ = (
         CheckConstraint(
@@ -286,9 +317,13 @@ class Payment(Base):
 
     amount = Column(Numeric(10, 2), nullable = False)
 
-    # Cash, Debit card, E-wallet, Online banking
+    # Manual payment methods and Stripe card checkout
 
     method = Column(String(30), nullable = False)
+
+    stripe_checkout_session_id = Column(String(255), nullable = True, unique = True)
+
+    payment_type = Column(String(30), default="Fare", nullable=False)
 
     status = Column(
         Enum(PaymentStatus),
@@ -308,6 +343,34 @@ class Payment(Base):
             name = "check_payment_amount"
         ),
     )
+
+
+class Review(Base):
+    __tablename__ = "trip_reviews"
+    __table_args__ = (
+        UniqueConstraint("booking_id", name="uq_trip_review_booking"),
+        CheckConstraint("rating >= 1 AND rating <= 5", name="check_review_rating"),
+    )
+
+    review_id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    booking_id = Column(Integer, ForeignKey("bookings.booking_id"), nullable=False)
+    passenger_id = Column(Integer, ForeignKey("users.user_id"), nullable=False)
+    driver_id = Column(Integer, ForeignKey("users.user_id"), nullable=False)
+    rating = Column(Integer, nullable=False)
+    comment = Column(Text, nullable=False)
+    flagged_by_admin_id = Column(Integer, ForeignKey("users.user_id"), nullable=True)
+    flagged_at = Column(DateTime, nullable=True)
+    flag_reason = Column(String(255), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    booking = relationship("Booking", uselist=False)
+    passenger = relationship("User", foreign_keys=[passenger_id])
+    driver = relationship(
+        "User",
+        foreign_keys=[driver_id],
+        back_populates="reviews_received",
+    )
+    flagged_by_admin = relationship("User", foreign_keys=[flagged_by_admin_id])
 
 
 

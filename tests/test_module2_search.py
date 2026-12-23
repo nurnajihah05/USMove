@@ -91,7 +91,7 @@ class Module2SearchTests(unittest.TestCase):
 
         self.assertEqual(fare_per_passenger(self.trip), Decimal("5.00"))
 
-    def test_approved_driver_can_publish_a_trip_to_the_database(self):
+    def test_approved_driver_cannot_publish_without_location_coordinates(self):
         driver = User(
             full_name="Approved Driver",
             email="approved-driver@student.usm.my",
@@ -119,12 +119,11 @@ class Module2SearchTests(unittest.TestCase):
             total_fare=Decimal("12.00"),
         )
 
-        published = create_trip(payload, self.db, driver)
+        with self.assertRaises(HTTPException) as raised:
+            create_trip(payload, self.db, driver)
 
-        self.assertEqual(published.driver_id, driver.user_id)
-        self.assertEqual(published.available_seats, 3)
-        self.assertEqual(published.estimated_fare_per_passenger, Decimal("12.00"))
-        self.assertIsNotNone(self.db.get(Trip, published.trip_id))
+        self.assertEqual(raised.exception.status_code, 400)
+        self.assertIn("map", raised.exception.detail.lower())
 
     def test_driver_can_publish_a_trip_with_map_selected_locations(self):
         driver = User(

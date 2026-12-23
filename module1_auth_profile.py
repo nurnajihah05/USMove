@@ -159,6 +159,13 @@ def login_user(payload: UserLoginRequest, db: Session = Depends(get_db)):
             detail="Please verify your @student.usm.my email before logging in.",
         )
 
+    if user.role != UserRole.ADMIN and user.suspended_until and user.suspended_until > datetime.utcnow():
+        reason = user.suspension_reason or "A review requires administrator attention."
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Your account is suspended until {user.suspended_until.isoformat()} ({reason})",
+        )
+
     token = create_access_token(user_id=user.user_id, role=user.role.value)
     return TokenResponse(
         access_token=token,

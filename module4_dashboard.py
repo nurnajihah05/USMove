@@ -3,8 +3,9 @@ from datetime import date, datetime, time
 from math import asin, cos, radians, sin, sqrt
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import and_, or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from database import get_db
@@ -13,6 +14,7 @@ from models import (
     BookingStatus,
     CampusRoute,
     PaymentStatus,
+    Review,
     Trip,
     TripStatus,
     User,
@@ -20,18 +22,23 @@ from models import (
 )
 from schemas_dashboard import (
     AdminOverviewResponse,
+    AdminReviewResponse,
     BookingHistoryItem,
     DriverEarningsResponse,
     DriverSummary,
     DriverTripItem,
     PassengerSummary,
     PersonalDashboardResponse,
+    ReviewCreateRequest,
+    ReviewFlagRequest,
+    ReviewResponse,
     TrendPoint,
 )
 from security import get_current_user, require_roles
 from campus_routes import DEFAULT_CAMPUS_ROUTES  # DB01 route list lives in campus_routes.py
 
 router = APIRouter(prefix="/api/dashboard", tags=["Module 4: Dashboard"])
+reviews_router = APIRouter(prefix="/api", tags=["Module 4: Reviews and moderation"])
 
 EARTH_RADIUS_KM = 6371.0
 COUNTED_BOOKING_STATUSES = (BookingStatus.CONFIRMED, BookingStatus.COMPLETED)
@@ -310,6 +317,148 @@ def admin_overview(
             for d, v in sorted(daily.items())
         ],
     )
+
+
+# ==============================================================================
+# DB08: Passenger driver reviews and administrator moderation
+# ==============================================================================
+def record_review_warning(driver: User) -> None:
+    driver.warning_count += 1
+
+
+@reviews_router.post(
+    "/bookings/{booking_id}/review",
+    response_model=ReviewResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_booking_review(
+    booking_id: int,
+    payload: ReviewCreateRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles([UserRole.PASSENGER])),
+):
+    booking = db.query(Booking).filter(Booking.booking_id == booking_id).first()
+    if not booking:
+        raise HTTPException(status_code=404, detail="Booking not found.")
+    if booking.passenger_id != current_user.user_id:
+        raise HTTPException(status_code=403, detail="Only the passenger can review this booking.")
+    if booking.status != BookingStatus.COMPLETED:
+        raise HTTPException(status_code=400, detail="Reviews are available after the trip is completed.")
+    if db.query(Review.review_id).filter(Review.booking_id == booking_id).first():
+        raise HTTPException(status_code=409, detail="A review has already been submitted for this booking.")
+
+    trip = db.query(Trip).filter(Trip.trip_id == booking.trip_id).first()
+    if not trip:
+        raise HTTPException(status_code=404, detail="Associated trip not found.")
+
+    review = Review(
+        booking_id=booking.booking_id,
+        passenger_id=current_user.user_id,
+        driver_id=trip.driver_id,
+        rating=payload.rating,
+        comment=payload.comment,
+    )
+    db.add(review)
+    try:
+        db.flush()
+        if payload.rating <= 2:
+            record_review_warning(trip.driver)
+        db.commit()
+        db.refresh(review)
+    except IntegrityError as error:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="A review has already been submitted for this booking.",
+        ) from error
+
+    return review
+
+
+@reviews_router.get("/reviews/my", response_model=list[ReviewResponse])
+def list_my_reviews(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles([UserRole.PASSENGER])),
+):
+    return (
+        db.query(Review)
+        .filter(Review.passenger_id == current_user.user_id)
+        .order_by(Review.created_at.desc())
+        .all()
+    )
+
+
+@reviews_router.get("/reviews/driver/{driver_id}", response_model=list[ReviewResponse])
+def list_driver_reviews(
+    driver_id: int,
+    db: Session = Depends(get_db),
+    _current_user: User = Depends(get_current_user),
+):
+    return (
+        db.query(Review)
+        .filter(
+            Review.driver_id == driver_id,
+            Review.flagged_at.is_(None),
+        )
+        .order_by(Review.created_at.desc())
+        .all()
+    )
+
+
+@reviews_router.get("/admin/reviews", response_model=list[AdminReviewResponse])
+def list_reviews_for_moderation(
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_roles([UserRole.ADMIN])),
+):
+    reviews = (
+        db.query(Review)
+        .filter(Review.flagged_at.is_(None))
+        .order_by(Review.created_at.asc())
+        .all()
+    )
+    return [
+        {
+            "review_id": review.review_id,
+            "booking_id": review.booking_id,
+            "passenger_id": review.passenger_id,
+            "driver_id": review.driver_id,
+            "rating": review.rating,
+            "comment": review.comment,
+            "flagged_at": review.flagged_at,
+            "created_at": review.created_at,
+            "passenger_name": review.passenger.full_name,
+            "driver_name": review.driver.full_name,
+        }
+        for review in reviews
+    ]
+
+
+@reviews_router.patch("/admin/reviews/{review_id}/flag", response_model=ReviewResponse)
+def flag_review(
+    review_id: int,
+    payload: ReviewFlagRequest,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_roles([UserRole.ADMIN])),
+):
+    review = db.query(Review).filter(Review.review_id == review_id).first()
+    if not review:
+        raise HTTPException(status_code=404, detail="Review not found.")
+    if review.flagged_at is not None:
+        raise HTTPException(status_code=409, detail="This review has already been flagged.")
+
+    driver = db.query(User).filter(User.user_id == review.driver_id).first()
+    if not driver:
+        raise HTTPException(status_code=404, detail="Reviewed driver not found.")
+
+    review.flagged_by_admin_id = admin.user_id
+    review.flagged_at = datetime.utcnow()
+    review.flag_reason = payload.reason
+    if review.rating > 2:
+        record_review_warning(driver)
+
+    db.commit()
+    db.refresh(review)
+    return review
 
 
 # ==============================================================================

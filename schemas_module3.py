@@ -13,10 +13,16 @@ class BookingCreateRequest(BaseModel):
         le = 7,
         description = "Number of seats requested"
     )
+    latitude: Optional[float] = Field(None, ge=-90, le=90)
+    longitude: Optional[float] = Field(None, ge=-180, le=180)
+    accuracy_m: Optional[float] = Field(None, ge=0)
 
 # DRIVER BOOKING RESPONSE
 class BookingDecisionRequest(BaseModel):
     action: Literal["accept", "reject"]
+    latitude: Optional[float] = Field(None, ge=-90, le=90)
+    longitude: Optional[float] = Field(None, ge=-180, le=180)
+    accuracy_m: Optional[float] = Field(None, ge=0)
 
 # BOOKING CANCELLATION
 class BookingCancellationRequest(BaseModel):
@@ -39,6 +45,14 @@ class BookingResponse(BaseModel):
     status: BookingStatus
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
+    trip_arrived_at: Optional[datetime] = None
+    cancellation_requested_at: Optional[datetime] = None
+
+
+class PenaltyCheckoutResponse(BaseModel):
+    requires_penalty: bool = True
+    penalty_amount: Decimal
+    checkout_url: str
 
 # PAYMENT REQUEST
 class PaymentCreateRequest(BaseModel):
@@ -58,6 +72,7 @@ class PaymentResponse(BaseModel):
     amount: Decimal
     method: str
     status: PaymentStatus
+    payment_type: str = "Fare"
     recorded_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
 

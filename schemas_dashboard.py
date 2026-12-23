@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import List, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class PassengerSummary(BaseModel):
@@ -81,4 +81,46 @@ class AdminOverviewResponse(BaseModel):
     shared_distance_km: float
     trends: List[TrendPoint]
 
+
+class ReviewCreateRequest(BaseModel):
+    rating: int = Field(..., ge=1, le=5)
+    comment: str = Field(..., min_length=1, max_length=1000)
+
+    @field_validator("comment")
+    @classmethod
+    def normalize_comment(cls, value: str) -> str:
+        comment = value.strip()
+        if not comment:
+            raise ValueError("A review comment is required.")
+        return comment
+
+
+class ReviewResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    review_id: int
+    booking_id: int
+    passenger_id: int
+    driver_id: int
+    rating: int
+    comment: str
+    flagged_at: Optional[datetime] = None
+    created_at: datetime
+
+
+class AdminReviewResponse(ReviewResponse):
+    passenger_name: str
+    driver_name: str
+
+
+class ReviewFlagRequest(BaseModel):
+    reason: str = Field(..., min_length=1, max_length=255)
+
+    @field_validator("reason")
+    @classmethod
+    def normalize_reason(cls, value: str) -> str:
+        reason = value.strip()
+        if not reason:
+            raise ValueError("A moderation reason is required.")
+        return reason
 

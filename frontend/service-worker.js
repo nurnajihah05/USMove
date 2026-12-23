@@ -1,4 +1,4 @@
-const CACHE_NAME = "usmove-app-shell-v5";
+const CACHE_NAME = "usmove-app-shell-v6";
 const APP_SHELL = [
   "/app/",
   "/app/module2_trip.js",

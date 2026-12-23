@@ -60,6 +60,12 @@ def get_current_user(
     user = db.query(User).filter(User.user_id == user_id).first()
     if not user or not user.is_verified:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User account not found or unverified.")
+    if user.role != UserRole.ADMIN and user.suspended_until and user.suspended_until > datetime.utcnow():
+        reason = user.suspension_reason or "A review requires administrator attention."
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Your account is suspended until {user.suspended_until.isoformat()} ({reason})",
+        )
     return user
 
 
