@@ -1,4 +1,4 @@
-const CACHE_NAME = "usmove-app-shell-v14";
+const CACHE_NAME = "usmove-app-shell-v16";
 const APP_SHELL = [
   "/app/",
   "/app/module2_trip.js",
@@ -9,7 +9,7 @@ const APP_SHELL = [
   "/app/live_updates.js",
   "/app/test_drive.js",
   "/app/manifest.json",
-  "/app/icon.svg",
+  "/app/logo.png",
 ];
 
 self.addEventListener("install", event => {
