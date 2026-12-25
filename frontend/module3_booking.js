@@ -386,7 +386,9 @@ function module3RideProgress(booking, trip) {
         "Accepted. The driver is heading to the pickup point.",
         "Your driver has arrived at the pickup point.",
         "Trip in progress.",
-        booking.payment_status === "Recorded" ? "Completed and paid. Thank you!" : "Completed. Please pay for your ride.",
+        booking.payment_status === "Recorded" ? "Completed and paid. Thank you!"
+            : booking.payment_status === "Pending" ? "Payment submitted. Waiting for the driver to confirm."
+            : "Completed. Please pay for your ride.",
     ][reached];
     return `
         <div class="space-y-2 rounded-xl bg-violet-50/60 px-3 py-2.5">
@@ -509,11 +511,13 @@ async function loadModule3PassengerBookings() {
                             : `<button type="button" disabled title="Bookings cannot be cancelled once the trip has started" class="text-xs font-bold text-slate-400 underline cursor-not-allowed">Cancel booking</button>`)
                         : "",
                         canPay
-                            ? `<select data-pay-method="${booking.booking_id}" class="rounded-lg border border-slate-300 px-2 py-1 text-xs">
-                                    <option>Cash</option>
-                                    ${module3StripeCheckoutEnabled ? `<option value="Stripe Checkout">Card / E-wallet</option>` : ""}
-                                </select>
-                                <button type="button" data-booking-action="pay" data-booking-id="${booking.booking_id}" class="text-xs font-bold text-emerald-700 underline">Continue to payment</button>`
+                            ? `<select data-pay-method="${booking.booking_id}" onchange="this.parentElement.querySelector('[data-pay-reference]').classList.toggle('hidden', this.value !== 'Bank Transfer')" class="rounded-lg border border-slate-300 px-2 py-1 text-xs">
+                                        <option>Cash</option>
+                                        <option>Bank Transfer</option>
+                                        ${module3StripeCheckoutEnabled ? `<option value="Stripe Checkout">Card / E-wallet</option>` : ""}
+                                    </select>
+                                    <input type="text" data-pay-reference="${booking.booking_id}" maxlength="100" placeholder="Transaction ID from your bank app" class="hidden rounded-lg border border-slate-300 px-2 py-1 text-xs" />
+                                    <button type="button" data-booking-action="pay" data-booking-id="${booking.booking_id}" class="text-xs font-bold text-emerald-700 underline">Continue to payment</button>`
                             : "",
                             booking.booking_status === "Confirmed"
                                 ? `<button type="button" data-booking-action="show-map" data-trip-id="${Number(booking.trip_id)}" class="text-xs font-bold text-purple-700 underline">View route & driver</button>`
@@ -614,7 +618,7 @@ function module3DriverRequestCard(booking, trip, payment) {
             : "";
         actions += `
             <div class="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">
-                <span class="text-xs text-slate-600">Payment: ${module3Escape(payment.method)} · ${module3Money(payment.amount)} · ${module3Escape(payment.status)}</span>
+                <span class="text-xs text-slate-600">Payment: ${module3Escape(payment.method)} · ${module3Money(payment.amount)} · ${module3Escape(payment.status)}${payment.reference ? ` · Ref: ${module3Escape(payment.reference)}` : ""}</span>
                 ${confirmButton}
             </div>`;
     }
@@ -813,10 +817,18 @@ async function handleModule3BookingAction(action, bookingId, tripId, paymentId, 
                 window.location.assign(checkout.checkout_url);
                 return;
             }
+            let reference = null;
+            if (method === "Bank Transfer") {
+                reference = document.querySelector(`[data-pay-reference="${bookingId}"]`).value.trim();
+                if (!reference) {
+                    showAlert("Please enter your bank transfer reference.", true);
+                    return;
+                }
+            }
             await module3Request(`/api/bookings/${bookingId}/payments/manual`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ method }),
+                body: JSON.stringify({ method, reference }),
             });
             await loadModule3PassengerBookings();
             showAlert(document.getElementById("reviewPopup")

@@ -73,6 +73,7 @@ class PaymentResponse(BaseModel):
     method: str
     status: PaymentStatus
     payment_type: str = "Fare"
+    reference: Optional[str] = None
     recorded_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
 
@@ -124,3 +125,4 @@ class ManualPaymentCreateRequest(BaseModel):
         "DuitNow QR",
         "E-Wallet"
     ]
+    reference: Optional[str] = Field(default = None, max_length = 100)
