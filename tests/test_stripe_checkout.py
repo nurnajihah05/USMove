@@ -62,7 +62,7 @@ class StripeCheckoutTests(unittest.TestCase):
             passenger=self.passenger,
             seats_booked=1,
             estimated_fare=Decimal("8.50"),
-            status=BookingStatus.CONFIRMED,
+            status=BookingStatus.COMPLETED,
         )
         self.db.add(self.booking)
         self.db.commit()
@@ -134,6 +134,38 @@ class StripeCheckoutTests(unittest.TestCase):
         self.db.refresh(payment)
         self.assertEqual(payment.status, PaymentStatus.RECORDED)
         self.assertIsNotNone(payment.recorded_at)
+
+    def test_sync_asks_stripe_when_webhook_never_arrives(self):
+        _, payment, _ = self.create_checkout()
+        session = {
+            "id": "cs_test_123",
+            "status": "complete",
+            "payment_status": "paid",
+            "metadata": {
+                "payment_id": str(payment.payment_id),
+                "booking_id": str(self.booking.booking_id),
+            },
+            "currency": "myr",
+            "amount_total": 850,
+        }
+        with patch.object(module3_booking.stripe.checkout.Session, "retrieve", return_value=session):
+            result = module3_booking.sync_stripe_payments(self.db, self.passenger)
+
+        self.db.refresh(payment)
+        self.assertEqual(result["updated"], 1)
+        self.assertEqual(payment.status, PaymentStatus.RECORDED)
+
+    def test_sync_leaves_unfinished_checkout_pending(self):
+        _, payment, _ = self.create_checkout()
+        with patch.object(
+            module3_booking.stripe.checkout.Session,
+            "retrieve",
+            return_value={"id": "cs_test_123", "status": "open", "payment_status": "unpaid"},
+        ):
+            module3_booking.sync_stripe_payments(self.db, self.passenger)
+
+        self.db.refresh(payment)
+        self.assertEqual(payment.status, PaymentStatus.PENDING)
 
     def test_async_checkout_completion_waits_for_payment_confirmation(self):
         _, payment, _ = self.create_checkout()

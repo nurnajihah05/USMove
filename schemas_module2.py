@@ -44,6 +44,10 @@ class TripCreateRequest(BaseModel):
 
 class TripStatusRequest(BaseModel):
     status: TripStatus
+    # Driver's current position, sent with Start/Complete trip so the location check passes
+    latitude: Optional[float] = Field(None, ge=-90, le=90)
+    longitude: Optional[float] = Field(None, ge=-180, le=180)
+    accuracy_m: Optional[float] = Field(None, ge=0)
 
     @field_validator("status", mode="before")
     @classmethod
@@ -77,6 +81,8 @@ class TripResponse(BaseModel):
     driver_rating_average: Optional[float] = None
     driver_review_count: int = 0
     match_score: Optional[float] = None
+    match_label: Optional[str] = None
+    match_reasons: list[str] = []
     created_at: Optional[datetime] = None
 
 
@@ -94,3 +100,5 @@ class DriverLocationResponse(BaseModel):
     longitude: float
     accuracy_m: Optional[float] = None
     updated_at: datetime
+    trip_status: Optional[str] = None  # set when the driver shares their location
+    auto_change: Optional[str] = None  # "arrived", "started" or "completed" when GPS moved the trip forward

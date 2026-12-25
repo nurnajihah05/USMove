@@ -43,6 +43,47 @@ from trip_locations import require_recent_participant_location, save_participant
 
 router = APIRouter(prefix="/api/trips", tags=["Module 2: Trip Management & Search"])
 
+# Automatic trip progress from the driver's live GPS (only for trips with map coordinates)
+ARRIVAL_RADIUS_M = 150     # driver this close to the pickup point -> "driver arrived"
+DEPARTURE_RADIUS_M = 300   # after arriving, driver this far from the pickup -> trip started
+DESTINATION_RADIUS_M = 150 # during the trip, driver this close to the destination -> completed
+MAX_GPS_ERROR_M = 100      # ignore rough positions (e.g. laptop Wi-Fi location) for automatic steps
+
+
+def meters_between(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    lat1, lng1, lat2, lng2 = map(radians, (lat1, lng1, lat2, lng2))
+    a = sin((lat2 - lat1) / 2) ** 2 + cos(lat1) * cos(lat2) * sin((lng2 - lng1) / 2) ** 2
+    return 2 * EARTH_RADIUS_KM * 1000 * asin(sqrt(a))
+
+
+def auto_progress_trip(
+    db: Session, trip: Trip, latitude: float, longitude: float, accuracy_m: float | None = None
+) -> str | None:
+    """Move the trip forward from the driver's position. Returns the change made, if any."""
+    if accuracy_m is None or accuracy_m > MAX_GPS_ERROR_M:
+        return None  # not precise enough to decide arrival / departure / finish
+    has_pickup = trip.origin_lat is not None and trip.origin_lng is not None
+    has_destination = trip.destination_lat is not None and trip.destination_lng is not None
+
+    if trip.status == TripStatus.ACTIVE and has_pickup:
+        to_pickup = meters_between(latitude, longitude, trip.origin_lat, trip.origin_lng)
+        if trip.arrived_at is None and to_pickup <= ARRIVAL_RADIUS_M:
+            trip.arrived_at = datetime.utcnow()
+            return "arrived"
+        if trip.arrived_at is not None and to_pickup >= DEPARTURE_RADIUS_M:
+            trip.status = TripStatus.ONGOING
+            reject_pending_bookings(trip)
+            finalize_trip_fares(trip)
+            return "started"
+
+    if trip.status == TripStatus.ONGOING and has_destination:
+        to_destination = meters_between(latitude, longitude, trip.destination_lat, trip.destination_lng)
+        if to_destination <= DESTINATION_RADIUS_M:
+            trip.status = TripStatus.COMPLETED
+            complete_trip_bookings(trip)
+            return "completed"
+    return None
+
 SUPPORTED_LOCATIONS = [
     "Desasiswa Bakti",
     "Desasiswa Fajar Harapan",
@@ -364,10 +405,53 @@ def recommend_trips(
         destination_score = 1.0 if destination.lower() == trip.destination.lower() else max(0.0, 1 - destination_distance / 15)
         time_score = max(0.0, 1 - time_difference / 6)
         score = round((0.35 * pickup_score + 0.35 * destination_score + 0.30 * time_score) * 100, 2)
-        ranked.append((score, trip))
+        if score <= 0:
+            continue  # far away and at a very different time: not worth suggesting
+        reasons = [
+            place_reason("pickup", pickup, trip.origin, pickup_distance),
+            place_reason("destination", destination, trip.destination, destination_distance),
+            time_reason(trip.departure_datetime - departure_datetime),
+        ]
+        ranked.append((score, trip, reasons))
 
     ranked.sort(key=lambda item: item[0], reverse=True)
-    return [trip_response(trip, score) for score, trip in ranked[:20]]
+    results = []
+    for score, trip, reasons in ranked[:20]:
+        response = trip_response(trip, score)
+        response.match_label = match_label(score)
+        response.match_reasons = reasons
+        results.append(response)
+    return results
+
+
+def match_label(score: float) -> str:
+    if score >= 75:
+        return "Great match"
+    if score >= 50:
+        return "Good match"
+    return "Possible match"
+
+
+def place_reason(kind: str, wanted: str, offered: str, distance_km: float) -> str:
+    if wanted.lower() == offered.lower():
+        return f"Same {kind}"
+    if distance_km >= 999:
+        return f"Different {kind} area"
+    if distance_km < 1:
+        return f"{kind.capitalize()} {round(distance_km * 1000, -1):.0f} m from yours"
+    return f"{kind.capitalize()} {distance_km:.1f} km from yours"
+
+
+def time_reason(difference: timedelta) -> str:
+    minutes = round(difference.total_seconds() / 60)
+    if abs(minutes) <= 5:
+        return "Leaves at your time"
+    days = round(abs(minutes) / 1440)
+    if abs(minutes) >= 1440 - 90:
+        return f"Leaves {days} day{'s' if days != 1 else ''} {'later' if minutes > 0 else 'earlier'} than you want"
+    hours, mins = divmod(abs(minutes), 60)
+    gap = f"{hours} h {mins} min" if hours and mins else (f"{hours} h" if hours else f"{mins} min")
+    return f"Leaves {gap} {'later' if minutes > 0 else 'earlier'} than you want"
 
 
 @router.get("/my", response_model=list[TripResponse])
@@ -440,8 +524,30 @@ def update_driver_location(
         )
         db.add(location)
 
+    db.flush()
+    change = auto_progress_trip(db, trip, payload.latitude, payload.longitude, payload.accuracy_m)
+    if change == "completed":
+        response = DriverLocationResponse(
+            trip_id=trip_id,
+            latitude=payload.latitude,
+            longitude=payload.longitude,
+            accuracy_m=payload.accuracy_m,
+            updated_at=location.updated_at or datetime.utcnow(),
+            trip_status=trip.status.value,
+            auto_change=change,
+        )
+        # same clean-up as completing the trip by hand
+        db.query(DriverLocation).filter(DriverLocation.trip_id == trip_id).delete(synchronize_session=False)
+        db.query(TripParticipantLocation).filter(
+            TripParticipantLocation.trip_id == trip_id
+        ).delete(synchronize_session=False)
+        db.commit()
+        return response
+
     db.commit()
     db.refresh(location)
+    location.trip_status = trip.status.value  # read by DriverLocationResponse
+    location.auto_change = change
     return location
 
 
@@ -614,6 +720,20 @@ def update_trip_status(
             status_code=409,
             detail="A passenger cancellation penalty is processing; the trip cannot be changed yet.",
         )
+    if (
+        payload.status in (TripStatus.ONGOING, TripStatus.COMPLETED)
+        and payload.latitude is not None
+        and payload.longitude is not None
+    ):
+        save_participant_location(
+            db,
+            trip_id,
+            current_user.user_id,
+            payload.latitude,
+            payload.longitude,
+            payload.accuracy_m,
+        )
+        db.flush()  # make the new position visible to the location check below
     if payload.status == TripStatus.ONGOING:
         if trip.arrived_at is None:
             raise HTTPException(status_code=400, detail="Mark arrival at the pickup point before starting the trip.")

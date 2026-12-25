@@ -37,6 +37,7 @@ class BookingHistoryItem(BaseModel):
     estimated_fare: float
     finalized_fare: Optional[float] = None
     trip_status: str
+    driver_arrived_at: Optional[datetime] = None
     booking_status: str
     payment_status: str
 

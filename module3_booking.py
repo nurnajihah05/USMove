@@ -782,10 +782,10 @@ def create_manual_payment(
             detail = "You are not authorised to pay for this booking."
         )
 
-    if booking.status not in (BookingStatus.CONFIRMED, BookingStatus.COMPLETED):
+    if booking.status != BookingStatus.COMPLETED:
         raise HTTPException(
             status_code = status.HTTP_400_BAD_REQUEST,
-            detail = "Only confirmed bookings can receive payment."
+            detail = "You can pay after the ride is completed."
         )
 
     existing_payment = (
@@ -859,8 +859,8 @@ def create_stripe_checkout(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found.")
     if booking.passenger_id != current_user.user_id:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You are not authorised to pay for this booking.")
-    if booking.status not in (BookingStatus.CONFIRMED, BookingStatus.COMPLETED):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only confirmed bookings can receive payment.")
+    if booking.status != BookingStatus.COMPLETED:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You can pay after the ride is completed.")
 
     existing_payment = (
         db.query(Payment)
@@ -1112,6 +1112,58 @@ async def stripe_checkout_webhook(
 
     _apply_stripe_checkout_event(event, db)
     return {"received": True}
+
+
+def _sync_pending_stripe_payments(payments, db: Session) -> int:
+    """Ask Stripe for the result of pending checkouts. Stripe's webhook cannot reach
+    an app running on 127.0.0.1, so without this a paid checkout would stay Pending."""
+    if not os.getenv("STRIPE_SECRET_KEY", "").startswith("sk_test_"):
+        return 0
+    stripe.api_key = os.getenv("STRIPE_SECRET_KEY")
+    updated = 0
+    for payment in payments:
+        if (
+            payment.status != PaymentStatus.PENDING
+            or payment.method not in (STRIPE_PAYMENT_METHOD, LEGACY_STRIPE_PAYMENT_METHOD)
+            or not payment.stripe_checkout_session_id
+        ):
+            continue
+        try:
+            session = stripe.checkout.Session.retrieve(payment.stripe_checkout_session_id)
+            session_data = session.to_dict() if hasattr(session, "to_dict") else dict(session)
+            if session_data.get("status") == "complete" and session_data.get("payment_status") == "paid":
+                event_type = "checkout.session.completed"
+            elif session_data.get("status") == "expired":
+                event_type = "checkout.session.expired"
+            else:
+                continue  # still open, or a delayed method that has not finished yet
+            _apply_stripe_checkout_event({"type": event_type, "data": {"object": session_data}}, db)
+            db.refresh(payment)
+            updated += 1
+        except Exception:
+            db.rollback()
+            logger.exception("Could not check Stripe checkout for payment %s", payment.payment_id)
+    return updated
+
+
+@router.post("/payments/stripe/sync")
+def sync_stripe_payments(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Update this user's pending Stripe payments (as passenger or as driver)."""
+    pending = (
+        db.query(Payment)
+        .join(Booking, Payment.booking_id == Booking.booking_id)
+        .join(Trip, Booking.trip_id == Trip.trip_id)
+        .filter(
+            Payment.status == PaymentStatus.PENDING,
+            Payment.stripe_checkout_session_id.isnot(None),
+            (Booking.passenger_id == current_user.user_id) | (Trip.driver_id == current_user.user_id),
+        )
+        .all()
+    )
+    return {"checked": len(pending), "updated": _sync_pending_stripe_payments(pending, db)}
 
 
 # DRIVER CONFIRMS MANUAL PAYMENT

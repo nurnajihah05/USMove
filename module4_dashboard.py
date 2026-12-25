@@ -205,6 +205,7 @@ def passenger_booking_history(
             estimated_fare=float(b.estimated_fare),
             finalized_fare=float(b.finalized_fare) if b.finalized_fare is not None else None,
             trip_status=b.trip.status.value,
+            driver_arrived_at=b.trip.arrived_at,
             booking_status=b.status.value,
             payment_status=payment_status(b),
         )

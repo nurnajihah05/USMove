@@ -43,17 +43,28 @@ function module3GetCurrentLocation() {
         );
     }
 
-    return new Promise((resolve, reject) => {
+    const ask = options => new Promise((resolve, reject) => {
         navigator.geolocation.getCurrentPosition(
             position => resolve({
                 latitude: position.coords.latitude,
                 longitude: position.coords.longitude,
                 accuracy_m: position.coords.accuracy,
             }),
-            error => reject(new Error(`Location is required: ${error.message}`)),
-            { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
+            reject,
+            options
         );
     });
+    const explain = error => new Error(error && error.code === 1
+        ? "Location is blocked. Click the icon on the left of the address bar, set Location to Allow, then try again."
+        : "Could not get your location. Turn on Location (Windows Settings → Privacy → Location) and try again.");
+
+    // Precise location first; laptops without GPS often time out, so fall back to Wi-Fi location.
+    return ask({ enableHighAccuracy: true, maximumAge: 30000, timeout: 8000 })
+        .catch(error => {
+            if (error && error.code === 1) throw error;
+            return ask({ enableHighAccuracy: false, maximumAge: 300000, timeout: 10000 });
+        })
+        .catch(error => { throw explain(error); });
 }
 
 window.usmoveGetCurrentLocation = module3GetCurrentLocation;
@@ -224,6 +235,7 @@ function module3StopLocationWatch(tripId) {
     const watcher = module3LocationWatchers.get(Number(tripId));
     if (!watcher) return;
     navigator.geolocation.clearWatch(watcher.watchId);
+    window.clearInterval(watcher.heartbeatId);
     module3LocationWatchers.delete(Number(tripId));
 }
 
@@ -243,6 +255,7 @@ async function module3StartLocationSharing(tripId, role = "driver") {
     module3LocationWatchers.set(Number(tripId), watcher);
     try {
         const location = await module3GetCurrentLocation();
+        watcher.lastLocation = location;
         await module3Request(module3ParticipantLocationEndpoint(tripId, role), {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -261,23 +274,27 @@ async function module3StartLocationSharing(tripId, role = "driver") {
         throw error;
     }
 
-    watcher.watchId = navigator.geolocation.watchPosition(async position => {
+    const sendPosition = async position => {
+        const location = position.coords
+            ? {
+                latitude: position.coords.latitude,
+                longitude: position.coords.longitude,
+                accuracy_m: position.coords.accuracy,
+            }
+            : position;
+        watcher.lastLocation = location;
         if (watcher.sending || Date.now() - watcher.lastSentAt < 5000) return;
         watcher.sending = true;
         watcher.lastSentAt = Date.now();
         try {
-            const location = {
-                latitude: position.coords.latitude,
-                longitude: position.coords.longitude,
-                accuracy_m: position.coords.accuracy,
-            };
             await module3Request(module3ParticipantLocationEndpoint(tripId, role), {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(location),
             });
         } catch (error) {
-            showAlert(error.message, true);
+            // 400 = the trip has finished or was cancelled: stop sharing quietly
+            if (error.status !== 400) showAlert(error.message, true);
             if (error.status === 400 || error.status === 403 || error.status === 404) {
                 module3StopLocationWatch(tripId);
                 try {
@@ -286,18 +303,31 @@ async function module3StartLocationSharing(tripId, role = "driver") {
                         { method: "DELETE" }
                     );
                 } catch (stopError) {
-                    showAlert(stopError.message, true);
+                    if (stopError.status !== 400) showAlert(stopError.message, true);
                 }
             }
         } finally {
             watcher.sending = false;
         }
-    }, error => {
+    };
+
+    // Browsers only report a new position when it changes, and laptops rarely do.
+    // Send one every 15 s anyway so the server always has a fresh location
+    // (Start/Complete trip and automatic arrival depend on it).
+    watcher.heartbeatId = window.setInterval(() => {
+        if (Date.now() - watcher.lastSentAt < 15000 || !watcher.lastLocation) return;
+        sendPosition(watcher.lastLocation);
+    }, 5000);
+
+    watcher.watchId = navigator.geolocation.watchPosition(sendPosition, error => {
+        // A timeout only means "no new position yet" (e.g. not moving, or a laptop without GPS):
+        // keep watching. Stop only if the user blocked location.
+        if (error.code !== 1) return;
         module3StopLocationWatch(tripId);
-        showAlert(`Location sharing stopped: ${error.message}`, true);
+        showAlert("Location sharing stopped because location is blocked. Allow location for this site to keep your trip updated.", true);
         module3Request(module3ParticipantLocationEndpoint(tripId, role), { method: "DELETE" })
-            .catch(stopError => showAlert(stopError.message, true));
-    }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 });
+            .catch(stopError => { if (stopError.status !== 400) showAlert(stopError.message, true); });
+    }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 });
 }
 
 async function module3StopLocationSharing(tripId) {
@@ -311,6 +341,13 @@ async function module3StopLocationSharing(tripId) {
 }
 
 window.stopModule3LocationSharingForTrip = module3StopLocationWatch;
+// Used by live_updates.js: keep the driver's GPS going for trips with confirmed passengers
+window.module3EnsureLocationSharing = function (tripId, role = "driver") {
+    if (module3LocationWatchers.has(Number(tripId))) return Promise.resolve();
+    return module3StartLocationSharing(tripId, role).catch(error => {
+        if (error.status !== 400) showAlert(error.message, true);
+    });
+};
 window.stopAllModule3LocationSharing = async function () {
     const tripIds = [...module3LocationWatchers.keys()];
     const endpoints = tripIds.map(tripId => {
@@ -329,6 +366,39 @@ async function module3TripsById(bookings) {
         tripIds.map(async tripId => [tripId, await module3Request(`/api/trips/${tripId}`)])
     );
     return new Map(trips);
+}
+
+// Requested -> Accepted -> Driver arrived -> On the way -> Completed
+function module3RideProgress(booking, trip) {
+    const status = booking.booking_status;
+    if (status === "Rejected") return `<p class="rounded-xl bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">Declined by the driver. Try another ride.</p>`;
+    if (status === "Cancelled") return `<p class="rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-600">Cancelled</p>`;
+    const arrived = Boolean(booking.driver_arrived_at || trip?.arrived_at);
+    const tripStatus = booking.trip_status || trip?.status;
+    const steps = ["Requested", "Accepted", "Driver arrived", "On the way", "Completed"];
+    let reached = 0;
+    if (status === "Confirmed") reached = 1;
+    if (status === "Confirmed" && arrived) reached = 2;
+    if (status === "Confirmed" && tripStatus === "Ongoing") reached = 3;
+    if (status === "Completed") reached = 4;
+    const now = [
+        "Waiting for the driver to accept your request…",
+        "Accepted. The driver is heading to the pickup point.",
+        "Your driver has arrived at the pickup point.",
+        "Trip in progress.",
+        booking.payment_status === "Recorded" ? "Completed and paid. Thank you!" : "Completed. Please pay for your ride.",
+    ][reached];
+    return `
+        <div class="space-y-2 rounded-xl bg-violet-50/60 px-3 py-2.5">
+            <ol class="flex items-center gap-1" aria-label="Ride progress">
+                ${steps.map((step, index) => `
+                    <li class="flex flex-1 flex-col items-center gap-1 text-center" ${index === reached ? 'aria-current="step"' : ""}>
+                        <span class="h-1.5 w-full rounded-full ${index <= reached ? "bg-purple-700" : "bg-slate-200"}"></span>
+                        <span class="text-[10px] leading-tight ${index === reached ? "font-extrabold text-purple-900" : index < reached ? "font-semibold text-slate-600" : "text-slate-400"}">${step}</span>
+                    </li>`).join("")}
+            </ol>
+            <p class="text-xs font-bold text-purple-900" role="status">${now}</p>
+        </div>`;
 }
 
 function module3BookingCard(booking, trip, actions) {
@@ -427,7 +497,8 @@ async function loadModule3PassengerBookings() {
                 ${bookings.map(booking => {
                     const canCancel = ["Pending", "Confirmed"].includes(booking.booking_status);
                     const tripIsActive = trips.get(booking.trip_id)?.status === "Active";
-                    const canPay = ["Confirmed", "Completed"].includes(booking.booking_status)
+                    // pay after the ride, not before
+                    const canPay = booking.booking_status === "Completed"
                         && ["Unpaid", "Failed"].includes(booking.payment_status);
                     const trip = trips.get(booking.trip_id);
                     const penaltyDue = booking.booking_status === "Confirmed" && Boolean(trip?.arrived_at);
@@ -455,8 +526,9 @@ async function loadModule3PassengerBookings() {
                                 <span class="text-xs font-bold text-purple-800">${module3Escape(booking.booking_status)}</span>
                             </div>
                             <p class="text-xs text-slate-500">${module3Escape(new Date(booking.departure_datetime).toLocaleString())}</p>
-                            <p class="text-xs text-slate-600">Driver: ${module3Escape(trips.get(booking.trip_id)?.driver_name || "Unknown Driver")}</p>
+                            <p class="flex flex-wrap items-center gap-2 text-xs text-slate-600">Driver: ${module3Escape(trips.get(booking.trip_id)?.driver_name || "Unknown Driver")} ${window.driverRatingBadge ? window.driverRatingBadge(trips.get(booking.trip_id)?.driver_rating_average, trips.get(booking.trip_id)?.driver_review_count) : ""}</p>
                             <p class="text-xs text-slate-600">${booking.seats_booked} seat${booking.seats_booked === 1 ? "" : "s"} · ${module3FareSummary(booking)} · Payment: ${module3Escape(booking.payment_status)}</p>
+                            ${module3RideProgress(booking, trip)}
                             ${actions ? `<div class="flex flex-wrap gap-2 pt-1">${actions}</div>` : ""}
                         </article>`;
                 }).join("")}
@@ -475,6 +547,9 @@ async function loadModule3PassengerBookings() {
         </div>`;
     window.setModule3PassengerView(module3PassengerView);
 
+    // Paid + completed + not reviewed yet: ask the passenger to rate the driver
+    window.maybePromptDriverReview?.(bookings, trips, reviewByBooking, loadModule3PassengerBookings);
+
     const activeTripIds = new Set(
         bookings
             .filter(booking => ["Pending", "Confirmed"].includes(booking.booking_status)
@@ -483,7 +558,7 @@ async function loadModule3PassengerBookings() {
     );
     await Promise.all([...activeTripIds].map(tripId =>
         module3StartLocationSharing(tripId, "passenger")
-            .catch(error => showAlert(error.message, true))
+            .catch(error => { if (error.status !== 400) showAlert(error.message, true); })
     ));
 }
 
@@ -691,7 +766,7 @@ async function loadModule3DriverBookings() {
     );
     await Promise.all([...activeTripIds].map(tripId =>
         module3StartLocationSharing(tripId, "driver")
-            .catch(error => showAlert(error.message, true))
+            .catch(error => { if (error.status !== 400) showAlert(error.message, true); })
     ));
 }
 
@@ -744,7 +819,9 @@ async function handleModule3BookingAction(action, bookingId, tripId, paymentId, 
                 body: JSON.stringify({ method }),
             });
             await loadModule3PassengerBookings();
-            showAlert("Payment submitted. Waiting for the driver to confirm.");
+            showAlert(document.getElementById("reviewPopup")
+                ? "Payment submitted. Please rate your driver."
+                : "Payment submitted. Waiting for the driver to confirm. You can rate your driver after the trip is completed.");
         } else if (action === "confirm-payment") {
             await module3Request(`/api/payments/${paymentId}/confirm`, { method: "PATCH" });
             await loadModule3DriverBookings();
@@ -759,7 +836,14 @@ async function handleModule3BookingAction(action, bookingId, tripId, paymentId, 
         } else if (action === "accept" || action === "reject") {
             const decision = { action };
             if (action === "accept") {
-                Object.assign(decision, await module3GetCurrentLocation());
+                const button = document.querySelector(`[data-booking-action="accept"][data-booking-id="${bookingId}"]`);
+                button?.classList.add("is-busy");
+                showAlert("Getting your location to accept the request…");
+                try {
+                    Object.assign(decision, await module3GetCurrentLocation());
+                } finally {
+                    button?.classList.remove("is-busy");
+                }
             }
             await module3Request(`/api/bookings/${bookingId}/decision`, {
                 method: "PATCH",
@@ -817,7 +901,9 @@ async function handleModule3StripeCheckoutReturn() {
             }
             showAlert("Stripe checkout was cancelled. You can try again.");
         } else if (result === "success") {
-            showAlert("Checkout completed. Stripe is confirming the payment; refresh shortly if the status has not updated.");
+            showAlert("Checkout completed. Confirming your payment with Stripe…");
+            await module3Request("/api/payments/stripe/sync", { method: "POST" }).catch(() => null);
+            await loadModule3PassengerBookings();
         } else if (result === "penalty_paid") {
             showAlert("Penalty payment submitted. Stripe will confirm it and then cancel the booking.");
             await loadModule3PassengerBookings();
@@ -853,6 +939,22 @@ window.initModule3Passenger = async function () {
         showAlert(error.message, true);
         root.innerHTML = `<p class="text-sm text-rose-700">${module3Escape(error.message)}</p>`;
     }
+};
+
+// Reload the driver's booking list but keep the chosen date/status filters (used by live_updates.js).
+window.module3ReloadDriverBookingsKeepingFilters = async function () {
+    const root = document.getElementById("module3-driver-root");
+    if (!root || !root.children.length) return;
+    const dateFilter = root.querySelector("[data-driver-date-filter]")?.value;
+    const statusFilter = root.querySelector("[data-driver-status-filter]")?.value;
+    await loadModule3DriverBookings();
+    [["[data-driver-date-filter]", dateFilter], ["[data-driver-status-filter]", statusFilter]].forEach(([selector, value]) => {
+        const select = root.querySelector(selector);
+        if (select && value && [...select.options].some(option => option.value === value)) {
+            select.value = value;
+            select.dispatchEvent(new Event("change"));
+        }
+    });
 };
 
 window.initModule3Driver = async function () {
