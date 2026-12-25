@@ -84,6 +84,31 @@ class BookingPaymentTests(unittest.TestCase):
         self.assertEqual(raised.exception.status_code, 409)
         self.db.add.assert_not_called()
 
+    def test_bank_transfer_without_reference_is_rejected(self):
+        with self.assertRaises(HTTPException) as raised:
+            create_manual_payment(
+                7, ManualPaymentCreateRequest(method = "Bank Transfer"), self.db, self.passenger
+            )
+        
+        self.assertEqual(raised.exception.status_code, 400)
+        self.db.add.assert_not_called()
+
+    def test_bank_transfer_with_blank_reference_is_rejected(self):
+        with self.assertRaises(HTTPException) as raised:
+            create_manual_payment(
+                7, ManualPaymentCreateRequest(method = "Bank Transfer", reference = "  "), self.db, self.passenger
+            )
+
+        self.assertEqual(raised.exception.status_code, 400)
+        self.db.add.assert_not_called()
+
+    def test_cash_does_not_need_a_reference(self):
+        result = create_manual_payment(
+            7, ManualPaymentCreateRequest(method = "Cash"), self.db, self.passenger
+        )
+
+        self.assertIsNone(result.reference)
+
 class PaymentConfirmationTests(unittest.TestCase):
     def setUp(self):
         self.payment = Mock(
