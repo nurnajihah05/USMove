@@ -29,6 +29,7 @@ safety_columns = {
     },
     "payments": {
         "payment_type": "VARCHAR(30) NOT NULL DEFAULT 'Fare'",
+        "reference": "VARCHAR(100) NULL",
     },
 }
 for table_name, columns in safety_columns.items():

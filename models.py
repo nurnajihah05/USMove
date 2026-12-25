@@ -323,6 +323,8 @@ class Payment(Base):
 
     stripe_checkout_session_id = Column(String(255), nullable = True, unique = True)
 
+    reference = Column(String(100), nullable = True)
+
     payment_type = Column(String(30), default="Fare", nullable=False)
 
     status = Column(

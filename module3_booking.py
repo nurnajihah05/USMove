@@ -806,6 +806,14 @@ def create_manual_payment(
             detail = "A pending or completed payment already exists."
         )
 
+    reference = (payload.reference or "").strip() or None
+
+    if payload.method == "Bank Transfer" and not reference:
+        raise HTTPException(
+            status_code = status.HTTP_400_BAD_REQUEST,
+            detail = "Please enter your bank transfer reference."
+        )
+
     # amount comes from the server, never from the client
     payment_amount = (
         booking.finalized_fare
@@ -817,6 +825,7 @@ def create_manual_payment(
         booking_id = booking.booking_id,
         amount = payment_amount,
         method = payload.method,
+        reference = reference,
         status = PaymentStatus.PENDING
     )
 

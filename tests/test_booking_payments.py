@@ -30,13 +30,14 @@ class BookingPaymentTests(unittest.TestCase):
 
     def test_completed_passenger_can_submit_bank_transfer(self):
         result = create_manual_payment(
-            7, ManualPaymentCreateRequest(method = "Bank Transfer"), self.db, self.passenger
+            7, ManualPaymentCreateRequest(method = "Bank Transfer", reference = "TXN123456"), self.db, self.passenger
         )
 
         self.db.add.assert_called_once_with(result)
         self.db.commit.assert_called_once()
         self.assertEqual(result.amount, Decimal("8.50"))
         self.assertEqual(result.status, PaymentStatus.PENDING)
+        self.assertEqual(result.reference, "TXN123456")
 
     def test_finalized_fare_is_used_when_present(self):
         self.booking.finalized_fare = Decimal("6.00")
