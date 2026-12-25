@@ -420,6 +420,26 @@ function module3BookingCard(booking, trip, actions) {
         </article>`;
 }
 
+window.module3PayMethodChanged = async function (select) {
+    const bookingId = select.dataset.payMethod;
+    const isBank = select.value === "Bank Transfer";
+    const wrapper = select.parentElement;
+    const reference = wrapper.querySelector("[data-pay-reference]");
+    const box = wrapper.querySelector("[data-pay-bank-details]");
+
+    reference.classList.toggle("hidden", !isBank);
+    box.classList.toggle("hidden", !isBank);
+    if (!isBank || box.dataset.loaded) return;
+
+    try {
+        const details = await module3Request(`/api/bookings/${bookingId}/bank-details`);
+        box.innerHTML = `Transfer to: <strong>${module3Escape(details.bank_name)}</strong> · ${module3Escape(details.bank_account_number)} · ${module3Escape(details.bank_account_holder)}`;
+        box.dataset.loaded = "yes";
+    } catch (error) {
+        box.textContent = error.message;
+    }
+};
+
 async function loadModule3PassengerBookings() {
     const root = document.getElementById("module3-passenger-root");
     const bookings = module3SortByStatus(
@@ -511,12 +531,13 @@ async function loadModule3PassengerBookings() {
                             : `<button type="button" disabled title="Bookings cannot be cancelled once the trip has started" class="text-xs font-bold text-slate-400 underline cursor-not-allowed">Cancel booking</button>`)
                         : "",
                         canPay
-                            ? `<select data-pay-method="${booking.booking_id}" onchange="this.parentElement.querySelector('[data-pay-reference]').classList.toggle('hidden', this.value !== 'Bank Transfer')" class="rounded-lg border border-slate-300 px-2 py-1 text-xs">
+                            ? `<select data-pay-method="${booking.booking_id}" onchange="module3PayMethodChanged(this)" class="rounded-lg border border-slate-300 px-2 py-1 text-xs">
                                         <option>Cash</option>
                                         <option>Bank Transfer</option>
                                         ${module3StripeCheckoutEnabled ? `<option value="Stripe Checkout">Card / E-wallet</option>` : ""}
                                     </select>
                                     <input type="text" data-pay-reference="${booking.booking_id}" maxlength="100" placeholder="Transaction ID from your bank app" class="hidden rounded-lg border border-slate-300 px-2 py-1 text-xs" />
+                                    <div data-pay-bank-details class="hidden w-full rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-700">Loading bank details…</div>
                                     <button type="button" data-booking-action="pay" data-booking-id="${booking.booking_id}" class="text-xs font-bold text-emerald-700 underline">Continue to payment</button>`
                             : "",
                             booking.booking_status === "Confirmed"
@@ -688,6 +709,53 @@ function module3RenderDriverRequests(root, bookings, trips, paymentByBooking) {
             </section>`;
     }).join("");
 }
+
+async function module3SetupBankDetails(root) {
+    const box = root.querySelector("[data-bank-details]");
+    if (!box) return;
+
+    let saved = {};
+    try {
+        saved = await module3Request("/api/drivers/me/bank-details");
+    } catch (error) {
+        showAlert(error.message, true);
+    }
+
+    box.innerHTML = `
+        <form data-bank-form class="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div>
+                <h5 class="text-sm font-extrabold text-slate-900">My bank details</h5>
+                <p class="text-xs text-slate-500">Passengers who pay by Bank Transfer will see these.</p>
+            </div>
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
+                <input name="bank_name" required minlength="2" maxlength="60" placeholder="Bank name" value="${module3Escape(saved.bank_name)}" class="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm">
+                <input name="bank_account_number" required minlength="6" maxlength="30" placeholder="Account number" value="${module3Escape(saved.bank_account_number)}" class="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm">
+                <input name="bank_account_holder" required minlength="2" maxlength="120" placeholder="Account holder name" value="${module3Escape(saved.bank_account_holder)}" class="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm">
+            </div>
+            <button type="submit" class="rounded-xl bg-violet-700 px-4 py-2.5 text-xs font-bold text-white">Save bank details</button>
+        </form>`;
+
+    box.querySelector("[data-bank-form]").addEventListener("submit", async event => {
+        event.preventDefault();
+        const form = event.target;
+        try {
+            await module3Request("/api/drivers/me/bank-details", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    bank_name: form.bank_name.value,
+                    bank_account_number: form.bank_account_number.value,
+                    bank_account_holder: form.bank_account_holder.value,
+                }),
+            });
+            showAlert("Bank details saved.");
+        } catch (error) {
+            showAlert(error.message, true);
+        }
+    });
+}
+
+window.module3SetupBankDetails = module3SetupBankDetails;
 
 async function loadModule3DriverBookings() {
     const root = document.getElementById("module3-driver-root");
