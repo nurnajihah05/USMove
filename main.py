@@ -20,6 +20,9 @@ safety_columns = {
         "warning_count": "INTEGER NOT NULL DEFAULT 0",
         "suspended_until": "DATETIME NULL",
         "suspension_reason": "VARCHAR(255) NULL",
+        "bank_name": "VARCHAR(60) NULL",
+        "bank_account_number": "VARCHAR(30) NULL",
+        "bank_account_holder": "VARCHAR(120) NULL",
     },
     "trips": {
         "arrived_at": "DATETIME NULL",

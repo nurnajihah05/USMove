@@ -126,3 +126,16 @@ class ManualPaymentCreateRequest(BaseModel):
         "E-Wallet"
     ]
     reference: Optional[str] = Field(default = None, max_length = 100)
+
+# DRIVER BANK DETAILS
+class BankDetailsRequest(BaseModel):
+    bank_name: str = Field(min_length = 2, max_length = 60)
+    bank_account_number: str = Field(min_length = 6, max_length = 30, pattern = r"^[0-9 -]+$")
+    bank_account_holder: str = Field(min_length = 2, max_length = 120)
+
+class BankDetailsResponse(BaseModel):
+    model_config = ConfigDict(from_attributes = True)
+
+    bank_name: Optional[str] = None
+    bank_account_number: Optional[str] = None
+    bank_account_holder: Optional[str] = None

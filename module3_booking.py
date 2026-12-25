@@ -32,6 +32,8 @@ from schemas_module3 import (
     TripMatchResponse,
     ManualPaymentCreateRequest,
     PenaltyCheckoutResponse,
+    BankDetailsRequest,
+    BankDetailsResponse,
 )
 from booking_rules import estimate_booking_fare
 from security import get_current_user, require_roles
@@ -1326,3 +1328,70 @@ def view_driver_payments(
     )
 
     return payments
+
+@router.put("/drivers/me/bank-details", response_model = BankDetailsResponse)
+def save_bank_details(
+    payload: BankDetailsRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles([UserRole.DRIVER]))
+):
+    current_user.bank_name = payload.bank_name.strip()
+    current_user.bank_account_number = payload.bank_account_number.strip()
+    current_user.bank_account_holder = payload.bank_account_holder.strip()
+
+    try:
+        db.commit()
+        db.refresh(current_user)
+
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code = status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail = "Unable to save bank details."
+        )
+
+    return current_user
+
+@router.get("/drivers/me/bank-details", response_model = BankDetailsResponse)
+def view_my_bank_details(
+    current_user: User = Depends(require_roles([UserRole.DRIVER]))
+):
+    return current_user
+
+@router.get("/bookings/{booking_id}/bank-details", response_model = BankDetailsResponse)
+def view_driver_bank_details(
+    booking_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles([UserRole.PASSENGER]))
+):
+    booking = (
+        db.query(Booking)
+        .filter(Booking.booking_id == booking_id)
+        .first()
+    )
+
+    if not booking:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "Booking not found."
+        )
+
+    if booking.passenger_id != current_user.user_id:
+        raise HTTPException(
+            status_code = status.HTTP_403_FORBIDDEN,
+            detail = "You are not authorised to view this booking."
+        )
+
+    trip = db.query(Trip).filter(Trip.trip_id == booking.trip_id).first()
+    driver = (
+        db.query(User).filter(User.user_id == trip.driver_id).first()
+        if trip else None
+    )
+
+    if not driver or not driver.bank_account_number:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "The driver has not added bank details yet."
+        )
+
+    return driver

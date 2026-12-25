@@ -58,6 +58,9 @@ class User(Base):
     warning_count = Column(Integer, default=0, nullable=False)
     suspended_until = Column(DateTime, nullable=True)
     suspension_reason = Column(String(255), nullable=True)
+    bank_name = Column(String(60), nullable=True)
+    bank_account_number = Column(String(30), nullable=True)
+    bank_account_holder = Column(String(120), nullable=True)
 
     created_at = Column(DateTime, default=datetime.utcnow)
 
