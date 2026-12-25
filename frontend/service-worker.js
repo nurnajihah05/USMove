@@ -1,9 +1,13 @@
-const CACHE_NAME = "usmove-app-shell-v6";
+const CACHE_NAME = "usmove-app-shell-v14";
 const APP_SHELL = [
   "/app/",
   "/app/module2_trip.js",
   "/app/module3_booking.js",
   "/app/module4_dashboard.js",
+  "/app/review_popup.js",
+  "/app/ui_helpers.js",
+  "/app/live_updates.js",
+  "/app/test_drive.js",
   "/app/manifest.json",
   "/app/icon.svg",
 ];

@@ -185,7 +185,9 @@ class DriverLocationTests(unittest.TestCase):
         self.assertEqual(location.latitude, self.payload.latitude)
 
     def test_cancelling_the_last_confirmed_booking_removes_shared_location(self):
-        update_driver_location(self.trip.trip_id, self.payload, self.db, self.driver)
+        # driver still on the way (about 1 km from the pickup), so no arrival penalty applies
+        on_the_way = DriverLocationUpdateRequest(latitude=5.3620, longitude=100.3080, accuracy_m=10)
+        update_driver_location(self.trip.trip_id, on_the_way, self.db, self.driver)
 
         cancel_booking(
             self.booking.booking_id,
@@ -250,3 +252,69 @@ class DriverLocationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class AutomaticTripProgressTests(unittest.TestCase):
+    """Driver GPS moves the trip forward: arrived -> started -> completed."""
+
+    setUp = DriverLocationTests.setUp  # same trip, driver and confirmed booking
+
+    def drive_to(self, latitude, longitude):
+        return update_driver_location(
+            self.trip.trip_id,
+            DriverLocationUpdateRequest(latitude=latitude, longitude=longitude, accuracy_m=10),
+            self.db,
+            self.driver,
+        )
+
+    def test_far_from_pickup_changes_nothing(self):
+        result = self.drive_to(5.3620, 100.3080)
+        self.db.refresh(self.trip)
+        self.assertIsNone(result.auto_change)
+        self.assertIsNone(self.trip.arrived_at)
+        self.assertEqual(self.trip.status, TripStatus.ACTIVE)
+
+    def test_reaching_pickup_marks_driver_arrived(self):
+        result = self.drive_to(5.3536, 100.3013)  # about 15 m from the pickup
+        self.db.refresh(self.trip)
+        self.assertEqual(result.auto_change, "arrived")
+        self.assertIsNotNone(self.trip.arrived_at)
+        self.assertEqual(self.trip.status, TripStatus.ACTIVE)
+
+    def test_driving_off_after_arrival_starts_the_trip(self):
+        self.drive_to(5.3536, 100.3013)
+        result = self.drive_to(5.3560, 100.2990)  # about 370 m away from the pickup
+        self.db.refresh(self.trip)
+        self.assertEqual(result.auto_change, "started")
+        self.assertEqual(self.trip.status, TripStatus.ONGOING)
+
+    def test_rough_laptop_location_is_ignored(self):
+        result = update_driver_location(
+            self.trip.trip_id,
+            DriverLocationUpdateRequest(latitude=5.3536, longitude=100.3013, accuracy_m=800),
+            self.db,
+            self.driver,
+        )
+        self.db.refresh(self.trip)
+        self.assertIsNone(result.auto_change)
+        self.assertIsNone(self.trip.arrived_at)
+
+    def test_moving_away_without_arriving_does_not_start(self):
+        result = self.drive_to(5.3560, 100.2990)
+        self.db.refresh(self.trip)
+        self.assertIsNone(result.auto_change)
+        self.assertEqual(self.trip.status, TripStatus.ACTIVE)
+
+    def test_reaching_destination_completes_trip_and_bookings(self):
+        self.drive_to(5.3536, 100.3013)
+        self.drive_to(5.3560, 100.2990)
+        result = self.drive_to(5.3571, 100.2964)  # at the destination
+        self.db.refresh(self.trip)
+        self.db.refresh(self.booking)
+        self.assertEqual(result.auto_change, "completed")
+        self.assertEqual(self.trip.status, TripStatus.COMPLETED)
+        self.assertEqual(self.booking.status, BookingStatus.COMPLETED)
+        self.assertIsNone(
+            self.db.query(DriverLocation)
+            .filter(DriverLocation.trip_id == self.trip.trip_id)
+            .first()
+        )

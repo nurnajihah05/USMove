@@ -15,7 +15,7 @@ class BookingPaymentTests(unittest.TestCase):
         self.booking = Mock(
             booking_id = 7,
             passenger_id = 10,
-            status = BookingStatus.CONFIRMED,
+            status = BookingStatus.COMPLETED,
             estimated_fare = Decimal("8.50"),
             finalized_fare = None,
         )
@@ -28,7 +28,7 @@ class BookingPaymentTests(unittest.TestCase):
         self.db.query.side_effect = [booking_query, self.payment_query]
         self.passenger = Mock(user_id = 10)
 
-    def test_confirmed_passenger_can_submit_bank_transfer(self):
+    def test_completed_passenger_can_submit_bank_transfer(self):
         result = create_manual_payment(
             7, ManualPaymentCreateRequest(method = "Bank Transfer"), self.db, self.passenger
         )
@@ -61,8 +61,8 @@ class BookingPaymentTests(unittest.TestCase):
         self.assertEqual(raised.exception.status_code, 403)
         self.db.add.assert_not_called()
 
-    def test_booking_must_be_confirmed_before_payment(self):
-        self.booking.status = BookingStatus.PENDING
+    def test_booking_must_be_completed_before_payment(self):
+        self.booking.status = BookingStatus.CONFIRMED
 
         with self.assertRaises(HTTPException) as raised:
             create_manual_payment(

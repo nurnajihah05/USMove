@@ -557,7 +557,11 @@
 </footer>
 
 <script src="module4_dashboard.js"></script>
+<script src="ui_helpers.js"></script>
+<script src="test_drive.js"></script>
 <script src="module2_trip.js"></script>
+<script src="review_popup.js"></script>
+<script src="live_updates.js"></script>
 <script src="module3_booking.js"></script>
 <script>
     let authToken = localStorage.getItem("usmove_token") || "";
@@ -929,6 +933,7 @@
             }
 
             switchStudentTab(isDriver ? "driver" : "rides");
+            window.checkForDueReview?.();
         } catch (err) {
             logout(false);
         }

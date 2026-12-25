@@ -153,9 +153,34 @@
     );
   }
 
+  function ratingSummary(reviews) {
+    const count = reviews.length;
+    const average = count ? reviews.reduce((sum, r) => sum + Number(r.rating), 0) / count : 0;
+    const full = Math.round(average);
+    const bars = [5, 4, 3, 2, 1].map((star) => {
+      const n = reviews.filter((r) => Number(r.rating) === star).length;
+      const pct = count ? Math.round((n / count) * 100) : 0;
+      return `
+        <div class="flex items-center gap-2 text-xs text-slate-600">
+          <span class="w-6 text-right">${star}★</span>
+          <span class="h-2 flex-1 overflow-hidden rounded-full bg-slate-100"><span class="block h-full rounded-full bg-amber-400" style="width:${pct}%"></span></span>
+          <span class="w-6">${n}</span>
+        </div>`;
+    }).join("");
+    return `
+      <div class="mb-4 grid grid-cols-1 gap-4 rounded-xl bg-amber-50/60 p-4 sm:grid-cols-[auto_1fr] sm:items-center">
+        <div class="text-center sm:pr-6">
+          <p class="text-4xl font-extrabold text-slate-900">${count ? average.toFixed(1) : "–"}</p>
+          <p class="text-lg leading-none text-amber-500">${"★".repeat(full)}<span class="text-slate-300">${"★".repeat(5 - full)}</span></p>
+          <p class="mt-1 text-xs text-slate-500">${count ? `Overall rating · ${count} review${count === 1 ? "" : "s"}` : "No ratings yet"}</p>
+        </div>
+        <div class="space-y-1">${bars}</div>
+      </div>`;
+  }
+
   async function renderDriverReviews(el, driverId) {
     const reviews = await api(`/reviews/driver/${driverId}`);
-    el.innerHTML = reviews.length
+    el.innerHTML = ratingSummary(reviews) + (reviews.length
       ? `<div class="space-y-3">${reviews.map((review) => `
           <article class="rounded-lg border border-slate-200 p-4">
             <div class="flex items-center justify-between gap-3">
@@ -164,7 +189,7 @@
             </div>
             <p class="mt-2 whitespace-pre-wrap text-sm text-slate-700">${esc(review.comment)}</p>
           </article>`).join("")}</div>`
-      : `<p class="text-slate-500">No passenger reviews yet.</p>`;
+      : `<p class="text-slate-500">No passenger reviews yet.</p>`);
   }
 
     async function renderSuggestion(el) {
