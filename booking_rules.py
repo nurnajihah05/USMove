@@ -51,3 +51,26 @@ def cancel_trip_bookings(db, trip: Trip) -> None:
                 Payment.booking_id == booking.booking_id,
                 Payment.status == PaymentStatus.PENDING,
             ).update({Payment.status: PaymentStatus.FAILED}, synchronize_session = False)
+
+MATCH_WEIGHTS = {"pickup": 0.35, "destination": 0.35, "time": 0.30}
+
+def calculate_match_score(
+    pickup_distance_km,
+    destination_distance_km,
+    time_difference_seconds,
+    pickup_radius_km,
+    destination_radius_km,
+    window_seconds,
+):
+    """Weighted multi-criteria match score from 0 to 100."""
+    pickup_score = max(0.0, 1 - pickup_distance_km / pickup_radius_km)
+    destination_score = max(0.0, 1 - destination_distance_km / destination_radius_km)
+    time_score = max(0.0, 1 - time_difference_seconds / window_seconds)
+    return round(
+        (
+            MATCH_WEIGHTS["pickup"] * pickup_score
+            + MATCH_WEIGHTS["destination"] * destination_score
+            + MATCH_WEIGHTS["time"] * time_score
+        ) * 100,
+        2,
+    )

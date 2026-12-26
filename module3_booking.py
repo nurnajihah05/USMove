@@ -35,7 +35,7 @@ from schemas_module3 import (
     BankDetailsRequest,
     BankDetailsResponse,
 )
-from booking_rules import estimate_booking_fare
+from booking_rules import estimate_booking_fare, calculate_match_score
 from security import get_current_user, require_roles
 from trip_locations import require_recent_participant_location, save_participant_location
 
@@ -722,11 +722,13 @@ def find_matching_trips(
         fare_per_seat = estimate_booking_fare(trip, 1)
 
         # weighted score (0-100): pickup 35%, destination 35%, time 30%
-        pickup_score = 1 - pickup_distance / payload.pickup_radius_km
-        destination_score = 1 - destination_distance / payload.destination_radius_km
-        time_score = 1 - time_difference / (payload.departure_window_hours * 3600)
-        match_score = round(
-            (0.35 * pickup_score + 0.35 * destination_score + 0.30 * time_score) * 100, 2
+        match_score = calculate_match_score(
+            pickup_distance,
+            destination_distance,
+            time_difference,
+            payload.pickup_radius_km,
+            payload.destination_radius_km,
+            payload.departure_window_hours * 3600, 
         )
 
         matches.append({

@@ -35,6 +35,7 @@ from booking_rules import (
     estimate_booking_fare,
     finalize_trip_fares,
     reject_pending_bookings,
+    calculate_match_score,
 )
 from security import get_current_user, require_roles
 from campus_routes import campus_location_names, route_distance_km
@@ -401,10 +402,15 @@ def recommend_trips(
         destination_distance = location_distance_km(destination, trip.destination)
         time_difference = abs((trip.departure_datetime - departure_datetime).total_seconds()) / 3600
 
-        pickup_score = max(0.0, 1 - pickup_distance / 15)
-        destination_score = 1.0 if destination.lower() == trip.destination.lower() else max(0.0, 1 - destination_distance / 15)
-        time_score = max(0.0, 1 - time_difference / 6)
-        score = round((0.35 * pickup_score + 0.35 * destination_score + 0.30 * time_score) * 100, 2)
+        same_destination = destination.lower() == trip.destination.lower()
+        score = calculate_match_score(
+            pickup_distance,
+            0.0 if same_destination else destination_distance,
+            time_difference * 3600,
+            pickup_radius_km = 15,
+            destination_radius_km = 15,
+            window_seconds = 6 * 3600,
+        )
         if score <= 0:
             continue  # far away and at a very different time: not worth suggesting
         reasons = [
@@ -450,7 +456,7 @@ def time_reason(difference: timedelta) -> str:
     if abs(minutes) >= 1440 - 90:
         return f"Leaves {days} day{'s' if days != 1 else ''} {'later' if minutes > 0 else 'earlier'} than you want"
     hours, mins = divmod(abs(minutes), 60)
-    gap = f"{hours} h {mins} min" if hours and mins else (f"{hours} h" if hours else f"{mins} min")
+    gap = f"{hours} h {mins} min" if hours and mins else (f"{hours}h" if hours else f"{mins}min")
     return f"Leaves {gap} {'later' if minutes > 0 else 'earlier'} than you want"
 
 
