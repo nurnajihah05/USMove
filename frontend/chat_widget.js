@@ -78,9 +78,14 @@ function chatPlace() {
     const box = document.getElementById("chatWidget");
     const drive = document.getElementById("testDrivePanel");
     let bottom = 16;
+    const nav = document.getElementById("studentNav");
+    if (nav && window.getComputedStyle(nav).position === "fixed") {
+        const rect = nav.getBoundingClientRect();
+        bottom = Math.max(bottom, window.innerHeight - rect.top + 12);
+    }
     if (drive && drive.style.display !== "none") {
         const rect = drive.getBoundingClientRect();
-        bottom = window.innerHeight - rect.top + 12;
+        bottom = Math.max(bottom, window.innerHeight - rect.top + 12);
     }
     box.style.bottom = bottom + "px";
 }
