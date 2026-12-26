@@ -75,9 +75,12 @@ function module2MatchInfo(trip) {
         : trip.match_label === "Good match"
             ? "bg-sky-50 text-sky-800 border-sky-200"
             : "bg-slate-50 text-slate-700 border-slate-200";
+    const hasScore = trip.match_score !== undefined && trip.match_score !== null;
+    const score = Math.max(0, Math.min(100, Math.round(Number(trip.match_score) || 0)));
     return `
         <div class="rounded-xl border ${tone} px-3 py-2 text-xs">
-            <p class="font-extrabold">${module2Escape(trip.match_label)}</p>
+            <p class="font-extrabold">${module2Escape(trip.match_label)}${hasScore ? ` · ${score}% matched` : ""}</p>
+            ${hasScore ? `<div class="mt-1 h-1.5 w-full rounded-full bg-white/70"><div class="h-1.5 rounded-full bg-current" style="width: ${score}%"></div></div>` : ""}
             <ul class="mt-1 space-y-0.5">
                 ${(trip.match_reasons || []).map(reason => `<li>• ${module2Escape(reason)}</li>`).join("")}
             </ul>
