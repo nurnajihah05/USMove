@@ -10,6 +10,7 @@ from security import hash_password
 from module2_trip import router as module2_router
 from module3_booking import router as module3_router
 from module4_dashboard import reviews_router, router as module4_router, seed_campus_routes
+from module_chat import router as chat_router
 
 # Create database tables automatically if they do not exist yet
 Base.metadata.create_all(bind=engine)
@@ -98,6 +99,7 @@ app.include_router(module2_router)
 app.include_router(module3_router)
 app.include_router(module4_router)
 app.include_router(reviews_router)
+app.include_router(chat_router)
 
 
 @app.on_event("startup")
