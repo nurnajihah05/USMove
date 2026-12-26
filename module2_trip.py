@@ -444,8 +444,8 @@ def place_reason(kind: str, wanted: str, offered: str, distance_km: float) -> st
     if distance_km >= 999:
         return f"Different {kind} area"
     if distance_km < 1:
-        return f"{kind.capitalize()} {round(distance_km * 1000, -1):.0f} m from yours"
-    return f"{kind.capitalize()} {distance_km:.1f} km from yours"
+        return f"{kind.capitalize()} {round(distance_km * 1000, -1):.0f}m from yours"
+    return f"{kind.capitalize()} {distance_km:.1f}km from yours"
 
 
 def time_reason(difference: timedelta) -> str:
@@ -456,7 +456,7 @@ def time_reason(difference: timedelta) -> str:
     if abs(minutes) >= 1440 - 90:
         return f"Leaves {days} day{'s' if days != 1 else ''} {'later' if minutes > 0 else 'earlier'} than you want"
     hours, mins = divmod(abs(minutes), 60)
-    gap = f"{hours} h {mins} min" if hours and mins else (f"{hours}h" if hours else f"{mins}min")
+    gap = f"{hours}h {mins}min" if hours and mins else (f"{hours}h" if hours else f"{mins}min")
     return f"Leaves {gap} {'later' if minutes > 0 else 'earlier'} than you want"
 
 
