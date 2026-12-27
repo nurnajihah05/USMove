@@ -61,6 +61,7 @@ class User(Base):
     bank_name = Column(String(60), nullable=True)
     bank_account_number = Column(String(30), nullable=True)
     bank_account_holder = Column(String(120), nullable=True)
+    duitnow_qr_path = Column(String(255), nullable=True)
 
     created_at = Column(DateTime, default=datetime.utcnow)
 

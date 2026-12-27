@@ -420,15 +420,44 @@ function module3BookingCard(booking, trip, actions) {
         </article>`;
 }
 
+async function module3FetchImageUrl(path) {
+    const response = await fetch(path, {
+        headers: { Authorization: `Bearer ${authToken}` },
+    });
+    if (!response.ok) {
+        let message = "Could not load the QR.";
+        try {
+            const body = await response.json();
+            if (typeof body.detail === "string") message = body.detail;
+        } catch (error) {}
+        throw new Error(message);
+    }
+    return URL.createObjectURL(await response.blob());
+}
+
 window.module3PayMethodChanged = async function (select) {
     const bookingId = select.dataset.payMethod;
     const isBank = select.value === "Bank Transfer";
+    const isQr = select.value === "DuitNow QR";
     const wrapper = select.parentElement;
     const reference = wrapper.querySelector("[data-pay-reference]");
     const box = wrapper.querySelector("[data-pay-bank-details]");
+    const qrBox = wrapper.querySelector("[data-pay-qr]");
 
     reference.classList.toggle("hidden", !isBank);
     box.classList.toggle("hidden", !isBank);
+    qrBox.classList.toggle("hidden", !isQr);
+
+    if (isQr && !qrBox.dataset.loaded) {
+        try {
+            const url = await module3FetchImageUrl(`/api/bookings/${bookingId}/duitnow-qr`);
+            qrBox.innerHTML = `<p class="mb-2 font-bold">Scan with your banking app, then tap Continue to payment.</p><img src="${url}" alt="Driver DuitNow QR" class="mx-auto max-h-64 rounded-lg border border-slate-200 bg-white">`;
+            qrBox.dataset.loaded = "yes";
+        } catch (error) {
+            qrBox.textContent = error.message;
+        }
+    }
+
     if (!isBank || box.dataset.loaded) return;
 
     try {
@@ -534,10 +563,12 @@ async function loadModule3PassengerBookings() {
                             ? `<select data-pay-method="${booking.booking_id}" onchange="module3PayMethodChanged(this)" class="rounded-lg border border-slate-300 px-2 py-1 text-xs">
                                         <option>Cash</option>
                                         <option>Bank Transfer</option>
+                                        <option>DuitNow QR</option>
                                         ${module3StripeCheckoutEnabled ? `<option value="Stripe Checkout">Card / E-wallet</option>` : ""}
                                     </select>
                                     <input type="text" data-pay-reference="${booking.booking_id}" maxlength="100" placeholder="Transaction ID from your bank app" class="hidden rounded-lg border border-slate-300 px-2 py-1 text-xs" />
                                     <div data-pay-bank-details class="hidden w-full rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-700">Loading bank details…</div>
+                                    <div data-pay-qr class="hidden w-full rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-700">Loading QR…</div>
                                     <button type="button" data-booking-action="pay" data-booking-id="${booking.booking_id}" class="text-xs font-bold text-emerald-700 underline">Continue to payment</button>`
                             : "",
                             booking.booking_status === "Confirmed"
@@ -753,6 +784,60 @@ async function module3SetupBankDetails(root) {
             showAlert(error.message, true);
         }
     });
+
+    await module3SetupDuitnowQr(box);
+}
+
+async function module3SetupDuitnowQr(box) {
+    box.insertAdjacentHTML("beforeend", `
+        <form data-qr-form class="mt-3 space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div>
+                <h5 class="text-sm font-extrabold text-slate-900">My DuitNow QR</h5>
+                <p class="text-xs text-slate-500">Passengers who pay by DuitNow QR will see this image. JPG, PNG or WEBP, up to 2 MB.</p>
+            </div>
+            <img data-qr-preview alt="Your DuitNow QR" class="hidden max-h-48 rounded-xl border border-slate-200 bg-white">
+            <input type="file" name="qr" accept="image/png,image/jpeg,image/webp" required class="block w-full text-xs">
+            <button type="submit" class="rounded-xl bg-violet-700 px-4 py-2.5 text-xs font-bold text-white">Upload QR</button>
+        </form>`);
+
+    const form = box.querySelector("[data-qr-form]");
+    const preview = form.querySelector("[data-qr-preview]");
+
+    async function showSaved() {
+        try {
+            preview.src = await module3FetchImageUrl("/api/drivers/me/duitnow-qr");
+            preview.classList.remove("hidden");
+        } catch (error) {
+            // 404 just means nothing has been uploaded yet
+        }
+    }
+    await showSaved();
+
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const data = new FormData();
+        data.append("qr_image", form.qr.files[0]);
+        try {
+            const response = await fetch("/api/drivers/me/duitnow-qr", {
+                method: "PUT",
+                headers: { Authorization: `Bearer ${authToken}` },
+                body: data,
+            });
+            if (!response.ok) {
+                let message = "Upload failed.";
+                try {
+                    const body = await response.json();
+                    if (typeof body.detail === "string") message = body.detail;
+                } catch (error) {}
+                throw new Error(message);
+            }
+            await showSaved();
+            form.reset();
+            showAlert("DuitNow QR saved.");
+        } catch (error) {
+            showAlert(error.message, true);
+        }
+    });
 }
 
 window.module3SetupBankDetails = module3SetupBankDetails;
@@ -893,6 +978,16 @@ async function handleModule3BookingAction(action, bookingId, tripId, paymentId, 
                     return;
                 }
             }
+
+            if (method === "DuitNow QR") {
+                const payBox = document.querySelector(`[data-pay-method="${bookingId}"]`).parentElement;
+                const qrBox = payBox.querySelector("[data-pay-qr]");
+                if (!qrBox || !qrBox.dataset.loaded) {
+                    showAlert("This driver hasn't uploaded a DuitNow QR yet. Please choose another payment method.", true);
+                    return;
+                }
+            }
+            
             await module3Request(`/api/bookings/${bookingId}/payments/manual`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
