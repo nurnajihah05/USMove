@@ -24,6 +24,7 @@ safety_columns = {
         "bank_name": "VARCHAR(60) NULL",
         "bank_account_number": "VARCHAR(30) NULL",
         "bank_account_holder": "VARCHAR(120) NULL",
+        "duitnow_qr_path": "VARCHAR(255) NULL",
     },
     "trips": {
         "arrived_at": "DATETIME NULL",

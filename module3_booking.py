@@ -5,7 +5,9 @@ from decimal import Decimal, ROUND_HALF_UP
 from math import radians, sin, cos, asin, sqrt
 
 import stripe
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
+import uuid
+from fastapi import File, UploadFile, APIRouter, Depends, Header, HTTPException, Request, status
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from database import get_db
@@ -52,6 +54,10 @@ router = APIRouter(
 logger = logging.getLogger(__name__)
 STRIPE_PAYMENT_METHOD = "Stripe Checkout"
 LEGACY_STRIPE_PAYMENT_METHOD = "Stripe Card"
+
+QR_UPLOAD_DIR = "uploads/duitnow_qr"
+QR_ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+QR_MAX_BYTES = 2 * 1024 * 1024
 
 
 def _stripe_test_key() -> str:
@@ -818,6 +824,26 @@ def create_manual_payment(
             detail = "Please enter your bank transfer reference."
         )
 
+    if payload.method == "DuitNow QR":
+        trip = (
+            db.query(Trip)
+            .filter(Trip.trip_id == booking.trip_id)
+            .first()
+        )
+        driver = (
+            db.query(User)
+            .filter(User.user_id == trip.driver_id)
+            .first()
+            if trip else None
+        )
+        qr_path = driver.duitnow_qr_path if driver else None
+
+        if not qr_path or not os.path.isfile(qr_path):
+            raise HTTPException(
+                status_code = status.HTTP_400_BAD_REQUEST,
+                detail = "This driver hasn't uploaded a DuitNow QR yet. Please choose another payment method."
+            )
+
     # amount comes from the server, never from the client
     payment_amount = (
         booking.finalized_fare
@@ -1397,3 +1423,81 @@ def view_driver_bank_details(
         )
 
     return driver
+
+@router.put("/drivers/me/duitnow-qr")
+async def upload_duitnow_qr(
+    qr_image: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles([UserRole.DRIVER]))
+):
+    ext = os.path.splitext(qr_image.filename or "")[1].lower()
+    if ext not in QR_ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code = status.HTTP_400_BAD_REQUEST,
+            detail = "Upload a JPG, PNG or WebP image."
+        )
+
+    contents = await qr_image.read()
+    if len(contents) == 0 or len(contents) > QR_MAX_BYTES:
+        raise HTTPException(
+            status_code = status.HTTP_400_BAD_REQUEST,
+            detail = "The image must not be empty and must be 2 MB or smaller."
+        )
+
+    os.makedirs(QR_UPLOAD_DIR, exist_ok = True)
+    path = f"{QR_UPLOAD_DIR}/user_{current_user.user_id}_{uuid.uuid4().hex[:8]}{ext}"
+    with open(path, "wb") as file:
+        file.write(contents)
+
+    old_path = current_user.duitnow_qr_path
+    current_user.duitnow_qr_path = path
+    db.commit()
+
+    if old_path and os.path.exists(old_path):
+        try:
+            os.remove(old_path)
+        except OSError:
+            pass
+
+    return {"has_qr": True}
+
+def _qr_file_response(path):
+    if not path or not os.path.exists(path):
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "No DuitNow QR has been uploaded."
+        )
+    return FileResponse(path)
+
+@router.get("/drivers/me/duitnow-qr")
+def view_my_duitnow_qr(
+    current_user: User = Depends(require_roles([UserRole.DRIVER]))
+):
+    return _qr_file_response(current_user.duitnow_qr_path)
+
+@router.get("/bookings/{booking_id}/duitnow-qr")
+def view_driver_duitnow_qr(
+    booking_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles([UserRole.PASSENGER]))
+):
+    booking = (
+        db.query(Booking)
+        .filter(
+            Booking.booking_id == booking_id,
+            Booking.passenger_id == current_user.user_id
+        )
+        .first()
+    )
+    if not booking:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "Booking not found."
+        )
+
+    trip = db.query(Trip).filter(Trip.trip_id == booking.trip_id).first()
+    driver = (
+        db.query(User).filter(User.user_id == trip.driver_id).first()
+        if trip else None
+    )
+    return _qr_file_response(driver.duitnow_qr_path if driver else None)
