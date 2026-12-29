@@ -510,7 +510,7 @@ async function loadModule3PassengerBookings() {
                             <span class="text-xs font-bold text-amber-700">${"★".repeat(review.rating)}${"☆".repeat(5 - review.rating)}</span>
                         </div>
                         <p class="mt-1 text-xs text-slate-500">${module3Escape(new Date(booking.departure_datetime).toLocaleDateString())}</p>
-                        <p class="mt-3 whitespace-pre-wrap text-sm text-slate-600">${module3Escape(review.comment)}</p>
+                        ${review.comment ? `<p class="mt-3 whitespace-pre-wrap text-sm text-slate-600">${module3Escape(review.comment)}</p>` : ""}
                     </article>`
                 : `<article class="rounded-2xl border border-violet-100 bg-violet-50/50 p-4">
                         <div class="mb-3 flex flex-wrap items-start justify-between gap-2">
@@ -530,7 +530,7 @@ async function loadModule3PassengerBookings() {
                                     <option value="1">★☆☆☆☆ (1)</option>
                                 </select>
                             </label>
-                            <textarea data-review-comment required maxlength="1000" placeholder="How was your ride?" class="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm"></textarea>
+                            <textarea data-review-comment maxlength="1000" placeholder="Add a comment (optional)" class="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm"></textarea>
                             <button type="button" data-booking-action="submit-review" data-booking-id="${booking.booking_id}" class="rounded-xl bg-purple-900 px-4 py-2.5 text-xs font-bold text-white">Submit review</button>
                         </form>
                     </article>`;
@@ -556,8 +556,8 @@ async function loadModule3PassengerBookings() {
                     const actions = [
                         canCancel
                         ? (tripIsActive
-                            ? `<button type="button" data-booking-action="cancel-passenger" data-booking-id="${booking.booking_id}" data-penalty-due="${penaltyDue ? "yes" : "no"}" class="text-xs font-bold text-rose-700 underline">${penaltyDue ? "Cancel booking (25% fee)" : "Cancel booking"}</button>`
-                            : `<button type="button" disabled title="Bookings cannot be cancelled once the trip has started" class="text-xs font-bold text-slate-400 underline cursor-not-allowed">Cancel booking</button>`)
+                            ? `<button type="button" data-booking-action="cancel-passenger" data-booking-id="${booking.booking_id}" data-penalty-due="${penaltyDue ? "yes" : "no"}" class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100">${penaltyDue ? "Cancel booking (25% fee)" : "Cancel booking"}</button>`
+                            : `<button type="button" disabled title="Bookings cannot be cancelled once the trip has started" class="rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-bold text-slate-400 cursor-not-allowed">Cancel booking</button>`)
                         : "",
                         canPay
                             ? `<select data-pay-method="${booking.booking_id}" onchange="module3PayMethodChanged(this)" class="rounded-lg border border-slate-300 px-2 py-1 text-xs">
@@ -569,12 +569,12 @@ async function loadModule3PassengerBookings() {
                                     <input type="text" data-pay-reference="${booking.booking_id}" maxlength="100" placeholder="Transaction ID from your bank app" class="hidden rounded-lg border border-slate-300 px-2 py-1 text-xs" />
                                     <div data-pay-bank-details class="hidden w-full rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-700">Loading bank details…</div>
                                     <div data-pay-qr class="hidden w-full rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-700">Loading QR…</div>
-                                    <button type="button" data-booking-action="pay" data-booking-id="${booking.booking_id}" class="text-xs font-bold text-emerald-700 underline">Continue to payment</button>`
+                                    <button type="button" data-booking-action="pay" data-booking-id="${booking.booking_id}" class="rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700">Continue to payment</button>`
                             : "",
                             booking.booking_status === "Confirmed"
-                                ? `<button type="button" data-booking-action="show-map" data-trip-id="${Number(booking.trip_id)}" class="text-xs font-bold text-purple-700 underline">View route & driver</button>`
+                                ? `<button type="button" data-booking-action="show-map" data-trip-id="${Number(booking.trip_id)}" class="rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-bold text-violet-700 transition hover:bg-violet-100">View route & driver</button>`
                                 : "",
-                    ].filter(Boolean).join(" <span class=\"text-slate-300\">·</span> ");
+                    ].filter(Boolean).join(" ");
                     return `
                         <article class="border border-slate-200 rounded-2xl p-4 space-y-2">
                             <div class="flex flex-wrap items-start justify-between gap-2">
@@ -585,7 +585,7 @@ async function loadModule3PassengerBookings() {
                             <p class="flex flex-wrap items-center gap-2 text-xs text-slate-600">Driver: ${module3Escape(trips.get(booking.trip_id)?.driver_name || "Unknown Driver")} ${window.driverRatingBadge ? window.driverRatingBadge(trips.get(booking.trip_id)?.driver_rating_average, trips.get(booking.trip_id)?.driver_review_count) : ""}</p>
                             <p class="text-xs text-slate-600">${booking.seats_booked} seat${booking.seats_booked === 1 ? "" : "s"} · ${module3FareSummary(booking)} · Payment: ${module3Escape(booking.payment_status)}</p>
                             ${module3RideProgress(booking, trip)}
-                            ${actions ? `<div class="flex flex-wrap gap-2 pt-1">${actions}</div>` : ""}
+                            <div class="flex flex-wrap items-center gap-2 pt-1">${actions}</div>
                         </article>`;
                 }).join("")}
             </div>
@@ -643,22 +643,22 @@ function module3DriverRequestCard(booking, trip, payment) {
     if (booking.status === "Pending") {
         actions = `
             <div class="flex flex-wrap gap-2">
-                <button type="button" data-booking-action="accept" data-booking-id="${booking.booking_id}" class="rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white">Accept request</button>
-                <button type="button" data-booking-action="reject" data-booking-id="${booking.booking_id}" class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700">Decline</button>
+                <button type="button" data-booking-action="accept" data-booking-id="${booking.booking_id}" class="rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700">Accept request</button>
+                <button type="button" data-booking-action="reject" data-booking-id="${booking.booking_id}" class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100">Decline</button>
             </div>`;
     } else if (booking.status === "Confirmed") {
         const canCancelBooking = trip?.status === "Active";
         const arrivalControl = trip?.arrived_at
             ? `<span class="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">Driver arrived</span>`
             : trip?.status === "Active"
-                ? `<button type="button" data-booking-action="mark-arrived" data-trip-id="${Number(booking.trip_id)}" class="text-xs font-bold text-emerald-700 underline">Mark driver arrived</button>`
+                ? `<button type="button" data-booking-action="mark-arrived" data-trip-id="${Number(booking.trip_id)}" class="rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700">Mark driver arrived</button>`
                 : "";
         actions = `
             <div class="flex flex-wrap items-center gap-3">
                 <span class="text-xs font-semibold text-blue-700">Live location required</span>
                 ${arrivalControl}
                 ${canCancelBooking
-                    ? `<button type="button" data-booking-action="cancel-driver" data-booking-id="${booking.booking_id}" data-trip-id="${Number(booking.trip_id)}" class="text-xs font-bold text-rose-700 underline">Cancel booking</button>`
+                    ? `<button type="button" data-booking-action="cancel-driver" data-booking-id="${booking.booking_id}" data-trip-id="${Number(booking.trip_id)}" class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100">Cancel booking</button>`
                     : `<span class="text-xs text-slate-400">Trip in progress</span>`}
             </div>`;
     }
@@ -666,7 +666,7 @@ function module3DriverRequestCard(booking, trip, payment) {
     if (payment) {
         const isManualPayment = ["Cash", "Bank Transfer", "DuitNow QR", "E-Wallet"].includes(payment.method);
         const confirmButton = payment.status === "Pending" && isManualPayment
-            ? `<button type="button" data-booking-action="confirm-payment" data-payment-id="${payment.payment_id}" class="rounded-xl bg-emerald-700 px-3 py-2 text-xs font-bold text-white">Confirm payment</button>`
+            ? `<button type="button" data-booking-action="confirm-payment" data-payment-id="${payment.payment_id}" class="rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700">Confirm payment</button>`
             : "";
         actions += `
             <div class="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">

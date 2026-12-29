@@ -26,7 +26,7 @@
   }
 
   async function postReview(bookingId, rating, comment) {
-    const token = localStorage.getItem("usmove_token") || "";
+    const token = sessionStorage.getItem("usmove_token") || "";
     const res = await fetch(`/api/bookings/${bookingId}/review`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -73,7 +73,7 @@
         </div>
         <p id="reviewPopupLabel" class="mt-1 h-5 text-center text-sm font-semibold text-amber-700">Tap a star to rate</p>
 
-        <label class="mt-4 block text-xs font-bold text-slate-700" for="reviewPopupComment">Your review</label>
+        <label class="mt-4 block text-xs font-bold text-slate-700" for="reviewPopupComment">Your review (optional)</label>
         <textarea id="reviewPopupComment" maxlength="1000" rows="3" placeholder="Was the driver on time, friendly and safe?"
                   class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm focus:border-violet-500 focus:bg-white focus:outline-none"></textarea>
         <p id="reviewPopupError" class="mt-1 hidden text-xs font-semibold text-rose-700"></p>
@@ -101,7 +101,7 @@
       });
       label.textContent = value ? `${value}/5 · ${LABELS[value]}` : "Tap a star to rate";
     }
-    function update() { submit.disabled = !rating || !comment.value.trim(); }
+    function update() { submit.disabled = !rating; }
     function close() { document.removeEventListener("keydown", onKey); wrap.remove(); }
     function later() { rememberLater(booking.booking_id); close(); }
     function onKey(e) { if (e.key === "Escape") later(); }
@@ -109,7 +109,7 @@
     stars.forEach((s) => {
       s.addEventListener("mouseenter", () => paint(Number(s.dataset.star)));
       s.addEventListener("mouseleave", () => paint(rating));
-      s.addEventListener("click", () => { rating = Number(s.dataset.star); paint(rating); update(); comment.focus(); });
+      s.addEventListener("click", () => { rating = Number(s.dataset.star); paint(rating); update(); });
     });
     comment.addEventListener("input", update);
     wrap.querySelector("#reviewPopupLater").addEventListener("click", later);
@@ -172,7 +172,7 @@
   }
 
   async function checkForDueReview() {
-    const token = localStorage.getItem("usmove_token");
+    const token = sessionStorage.getItem("usmove_token");
     if (!token || checking || document.hidden || document.getElementById("reviewPopup")) return;
     checking = true;
     try {
@@ -194,7 +194,7 @@
         && !later.has(Number(b.booking_id)));
       if (!due || document.getElementById("reviewPopup")) return;
       const trip = await get(`/api/trips/${due.trip_id}`, token).catch(() => ({}));
-      if (localStorage.getItem("usmove_token") !== token) return; // logged out meanwhile
+      if (sessionStorage.getItem("usmove_token") !== token) return; // logged out meanwhile
       window.openDriverReviewPopup(due, trip.driver_name, refreshBookingsIfShown);
     } catch (_) {
       // not logged in / network issue: try again on the next check
