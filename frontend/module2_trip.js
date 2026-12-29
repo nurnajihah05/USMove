@@ -153,7 +153,7 @@ function renderModule2Trips(trips, showMatchScore = false, requested = new Map()
                         ? reviews.map(review => `
                             <article class="rounded-lg bg-slate-50 p-2 text-xs">
                                 <p class="font-bold text-amber-700">${"★".repeat(review.rating)}${"☆".repeat(5 - review.rating)}</p>
-                                <p class="mt-1 text-slate-600">${module2Escape(review.comment)}</p>
+                                ${review.comment ? `<p class="mt-1 text-slate-600">${module2Escape(review.comment)}</p>` : ""}
                             </article>`).join("")
                         : `<p class="text-xs text-slate-500">No public reviews yet.</p>`;
                     container.classList.remove("hidden");
@@ -670,10 +670,10 @@ async function loadModule2DriverTrips() {
                 <p class="text-xs font-bold">${module2Escape(trip.origin)} → ${module2Escape(trip.destination)}</p>
                 <p class="text-[11px] text-slate-500">${module2Escape(new Date(trip.departure_datetime).toLocaleString())} • ${module2Escape(trip.status)} • ${trip.available_seats}/${trip.total_seats} seats available</p>
             </div>
-            <div class = "flex gap-3">
+            <div class="flex flex-wrap items-center gap-2">
                 ${trip.status === "Active" && trip.arrived_at ? `
                     <span class="text-xs text-slate-500">📍 At pickup. The trip starts by itself when you drive off.</span>
-                    <button type="button" data-start-trip-id="${Number(trip.trip_id)}" class="text-xs text-emerald-700 font-bold underline">Start now</button>` : ""}
+                    <button type="button" data-start-trip-id="${Number(trip.trip_id)}" class="rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700">Start now</button>` : ""}
                 ${trip.status === "Active" && !trip.arrived_at ? `
                     <span class="text-xs text-slate-500">${trip.origin_lat != null
                         ? "Arrival is detected by GPS when you reach the pickup."
@@ -682,9 +682,9 @@ async function loadModule2DriverTrips() {
                     <span class="text-xs text-slate-500">${trip.destination_lat != null
                         ? "🚗 On the way. Completes by itself at the destination."
                         : "🚗 On the way."}</span>
-                    <button type="button" data-complete-trip-id="${Number(trip.trip_id)}" class="text-xs text-emerald-700 font-bold underline">Complete now</button>` : ""}
+                    <button type="button" data-complete-trip-id="${Number(trip.trip_id)}" class="rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700">Complete now</button>` : ""}
                 ${["Active", "Ongoing"].includes(trip.status) ? `
-                    <button type="button" data-cancel-trip-id="${Number(trip.trip_id)}" class="text-xs text-rose-700 font-bold underline">Cancel trip</button>` : ""}
+                    <button type="button" data-cancel-trip-id="${Number(trip.trip_id)}" class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100">Cancel trip</button>` : ""}
             </div>
         </div>`).join("");
 

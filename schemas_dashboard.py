@@ -85,15 +85,12 @@ class AdminOverviewResponse(BaseModel):
 
 class ReviewCreateRequest(BaseModel):
     rating: int = Field(..., ge=1, le=5)
-    comment: str = Field(..., min_length=1, max_length=1000)
+    comment: str = Field(default="", max_length=1000)
 
     @field_validator("comment")
     @classmethod
     def normalize_comment(cls, value: str) -> str:
-        comment = value.strip()
-        if not comment:
-            raise ValueError("A review comment is required.")
-        return comment
+        return value.strip()
 
 
 class ReviewResponse(BaseModel):

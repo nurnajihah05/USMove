@@ -159,7 +159,7 @@
 
   // ---------- loop ----------
   async function tick() {
-    const token = localStorage.getItem("usmove_token");
+    const token = sessionStorage.getItem("usmove_token");
     if (!token) { session = { token: null, role: null }; previous = null; return; }
     if (busy || document.hidden) return;
     busy = true;

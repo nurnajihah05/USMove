@@ -33,7 +33,7 @@
     const url = "/api" + path + (qs.toString() ? "?" + qs.toString() : "");
 
     const res = await fetch(url, {
-      headers: { Authorization: "Bearer " + (localStorage.getItem(TOKEN_KEY) || "") },
+      headers: { Authorization: "Bearer " + (sessionStorage.getItem(TOKEN_KEY) || "") },
     });
 
     if (!res.ok) {

@@ -127,7 +127,7 @@
   let skipUntil = 0; // passengers get 403 from /api/trips/my: check less often
   async function refreshTrips() {
     if (Date.now() < skipUntil) return;
-    const token = localStorage.getItem("usmove_token");
+    const token = sessionStorage.getItem("usmove_token");
     if (!token) { trips = []; return render(); }
     try {
       if (roleFor.token !== token) {

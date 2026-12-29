@@ -629,7 +629,7 @@
 <script src="module3_booking.js"></script>
 <script src="chat_widget.js"></script>
 <script>
-    let authToken = localStorage.getItem("usmove_token") || "";
+    let authToken = sessionStorage.getItem("usmove_token") || "";
     let pendingVerifyEmail = "";
 
     let alertTimer = null;
@@ -915,14 +915,14 @@
                 }),
             });
             authToken = data.access_token;
-            localStorage.setItem("usmove_token", authToken);
+            sessionStorage.setItem("usmove_token", authToken);
             await loadDashboard();
         } catch (err) {
             showAlert(err.message, true);
         }
     }
 
-    // All role decisions use data from the server (/api/users/me), not localStorage
+    // All role decisions use data from the server (/api/users/me), not sessionStorage
     async function loadDashboard() {
         if (!authToken) return;
         resetDashboardState();
@@ -1180,7 +1180,7 @@
         }
         window.clearModule4?.();
         authToken = "";
-        localStorage.removeItem("usmove_token");
+        sessionStorage.removeItem("usmove_token");
         resetDashboardState();
         document.getElementById("studentSection").classList.add("hidden");
         document.getElementById("adminSection").classList.add("hidden");
